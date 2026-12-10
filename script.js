@@ -11,29 +11,19 @@ const TG_DIRECT_USERNAME = 'your_telegram';
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ============================================================================
-// Apple Fluid Physics Primitives (WWDC Designing Fluid Interfaces)
+// Apple Fluid Physics Primitives
 // ============================================================================
 
-/**
- * Exponential-decay momentum projection (Apple UIKit / Designing Fluid Interfaces).
- */
 function project(velocityPxPerSec, decelerationRate = 0.995) {
   return ((velocityPxPerSec / 1000) * decelerationRate) / (1 - decelerationRate);
 }
 
-/**
- * Progressive boundary resistance (rubber-banding).
- */
 function rubberband(overshoot, dimension, constant = 0.55) {
   const abs = Math.abs(overshoot);
   if (abs === 0 || dimension <= 0) return 0;
   return (overshoot * dimension * constant) / (dimension + constant * abs);
 }
 
-/**
- * Interruptible, velocity-preserving spring solver parameterized by
- * Apple's designer-friendly (dampingRatio, responseSeconds).
- */
 class Spring {
   constructor({ value = 0, damping = 1.0, response = 0.36, onUpdate, onRest } = {}) {
     this.value = value;
@@ -89,12 +79,10 @@ class Spring {
     const dt = Math.min((now - this._lastTime) / 1000, 0.04);
     this._lastTime = now;
 
-    // Convert Apple (dampingRatio, response) to physical stiffness & damping
     const omega = (2 * Math.PI) / Math.max(this.response, 0.08);
     const stiffness = omega * omega;
     const dampingCoeff = 2 * this.damping * omega;
 
-    // Sub-step integration for numerical stability across refresh rates
     const subSteps = 2;
     const h = dt / subSteps;
     for (let i = 0; i < subSteps; i++) {
@@ -105,7 +93,7 @@ class Spring {
     }
 
     const isSettled =
-      Math.abs(this.value - this.target) < 0.25 && Math.abs(this.velocity) < 1.5;
+      Math.abs(this.value - this.target) < 0.05 && Math.abs(this.velocity) < 0.5;
 
     if (isSettled) {
       this.value = this.target;
@@ -126,14 +114,52 @@ class Spring {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  initThemeToggle();
   initDirectTelegramLinks();
   initSegmentedControls();
+  initHeroDeviceTilt();
   initHeroTelegramSimulator();
+  initInteractiveCardDemos();
   initFluidWorkDeck();
+  initProjectEstimator();
   const sheets = initAllSheets();
   initCaseDetails(sheets);
   initContactForm(sheets);
 });
+
+// ============================================================================
+// 1. Light / Midnight Pro Theme Switcher
+// ============================================================================
+function initThemeToggle() {
+  const btn = document.getElementById('theme-toggle-btn');
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+
+  const applyTheme = (theme) => {
+    if (theme === 'dark') {
+      document.documentElement.setAttribute('data-theme', 'dark');
+      if (metaTheme) metaTheme.setAttribute('content', '#0D0E12');
+    } else {
+      document.documentElement.removeAttribute('data-theme');
+      if (metaTheme) metaTheme.setAttribute('content', '#F5F5F7');
+    }
+  };
+
+  try {
+    const saved = localStorage.getItem('imortal_theme');
+    if (saved === 'dark') applyTheme('dark');
+  } catch (_) {}
+
+  if (btn) {
+    btn.addEventListener('click', () => {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const next = isDark ? 'light' : 'dark';
+      applyTheme(next);
+      try {
+        localStorage.setItem('imortal_theme', next);
+      } catch (_) {}
+    });
+  }
+}
 
 function initDirectTelegramLinks() {
   const cleanUser = (TG_DIRECT_USERNAME || '').replace(/^@/, '');
@@ -145,7 +171,7 @@ function initDirectTelegramLinks() {
 }
 
 // ============================================================================
-// 1. Spring-Sliding Segmented Controls
+// 2. Spring-Sliding Segmented Controls
 // ============================================================================
 function initSegmentedControls() {
   const controls = document.querySelectorAll('.segmented-control');
@@ -154,14 +180,10 @@ function initSegmentedControls() {
     const buttons = Array.from(ctrl.querySelectorAll('.segmented-btn'));
     if (!indicator || !buttons.length) return;
 
-    let currentX = 0;
-    let currentW = 0;
-
     const springX = new Spring({
       damping: 1.0,
       response: 0.3,
       onUpdate: (x) => {
-        currentX = x;
         indicator.style.transform = `translate3d(${x}px, 0, 0)`;
       },
     });
@@ -170,7 +192,6 @@ function initSegmentedControls() {
       damping: 1.0,
       response: 0.3,
       onUpdate: (w) => {
-        currentW = w;
         indicator.style.width = `${w}px`;
       },
     });
@@ -208,16 +229,66 @@ function initSegmentedControls() {
         moveToButton(btn, false);
       });
     });
-
-    ctrl._syncIndicator = () => {
-      const active = ctrl.querySelector('.segmented-btn.is-active') || buttons[0];
-      moveToButton(active, false);
-    };
   });
 }
 
 // ============================================================================
-// 2. Hero iPhone Simulator + Swipeable Spring iOS Notification Banner
+// 3. 3D Spring-Tilting iPhone + Specular Glass Sheen
+// ============================================================================
+function initHeroDeviceTilt() {
+  const stage = document.getElementById('device-tilt-stage');
+  const device = document.getElementById('tilt-device');
+  const sheen = document.getElementById('device-sheen');
+  if (!stage || !device || prefersReducedMotion) return;
+  if (window.matchMedia('(hover: none)').matches) return;
+
+  let rotX = 0;
+  let rotY = 0;
+
+  const renderTilt = () => {
+    device.style.transform = `rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg)`;
+    if (sheen) {
+      const gx = 50 + rotY * 4.5;
+      const gy = 25 - rotX * 4.5;
+      sheen.style.background = `radial-gradient(circle at ${gx}% ${gy}%, rgba(255,255,255,0.28), transparent 56%)`;
+    }
+  };
+
+  const springRX = new Spring({
+    damping: 1.0,
+    response: 0.42,
+    onUpdate: (v) => {
+      rotX = v;
+      renderTilt();
+    },
+  });
+
+  const springRY = new Spring({
+    damping: 1.0,
+    response: 0.42,
+    onUpdate: (v) => {
+      rotY = v;
+      renderTilt();
+    },
+  });
+
+  stage.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch') return;
+    const rect = stage.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / Math.max(rect.width, 1) - 0.5;
+    const ny = (e.clientY - rect.top) / Math.max(rect.height, 1) - 0.5;
+    springRY.animateTo(nx * 13);
+    springRX.animateTo(-ny * 11);
+  });
+
+  stage.addEventListener('pointerleave', () => {
+    springRX.animateTo(0);
+    springRY.animateTo(0);
+  });
+}
+
+// ============================================================================
+// 4. Hero Telegram Simulator + Live Telemetry Pills
 // ============================================================================
 function initHeroTelegramSimulator() {
   const clockEl = document.getElementById('ios-clock');
@@ -227,6 +298,9 @@ function initHeroTelegramSimulator() {
   const statusEl = document.getElementById('tg-app-status');
   const banner = document.getElementById('ios-banner');
   const bannerBody = document.getElementById('ios-banner-body');
+  const leadCountEl = document.getElementById('live-lead-count');
+  const pillWebhook = document.getElementById('pill-webhook');
+  const pillCounter = document.getElementById('pill-counter');
 
   if (clockEl) {
     const updateClock = () => {
@@ -262,6 +336,8 @@ function initHeroTelegramSimulator() {
   };
 
   let activeNiche = 'auto';
+  let leadCounter = 14;
+
   nicheBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
       activeNiche = btn.dataset.niche || 'auto';
@@ -325,10 +401,7 @@ function initHeroTelegramSimulator() {
       if (!dragging) return;
       const dy = e.clientY - startPointerY;
       let nextY = startBannerY + dy;
-      // Rubber-band downward; track 1:1 upward
-      if (nextY > 0) {
-        nextY = rubberband(nextY, 80);
-      }
+      if (nextY > 0) nextY = rubberband(nextY, 80);
       bannerSpring.setImmediate(nextY);
       const now = performance.now();
       history.push({ y: nextY, t: now });
@@ -350,8 +423,7 @@ function initHeroTelegramSimulator() {
         if (dt > 0.005) vel = (last.y - first.y) / dt;
       }
 
-      const projected = bannerY + project(vel, 0.99);
-      if (projected < -36) {
+      if (bannerY + project(vel, 0.99) < -36) {
         hideBanner(vel);
       } else {
         bannerSpring.animateTo(0, { velocity: vel, damping: 0.86, response: 0.34 });
@@ -369,7 +441,7 @@ function initHeroTelegramSimulator() {
       const now = new Date();
       const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
-      if (statusEl) statusEl.textContent = 'доставлено сейчас';
+      if (statusEl) statusEl.textContent = 'доставлено за 0.4 сек';
 
       const bubble = document.createElement('div');
       bubble.className = 'tg-bubble tg-bubble-lead is-fresh';
@@ -385,12 +457,131 @@ function initHeroTelegramSimulator() {
       feedEl.appendChild(bubble);
       feedEl.scrollTo({ top: feedEl.scrollHeight, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
       showBanner(data.bannerText);
+
+      leadCounter += 1;
+      if (leadCountEl) leadCountEl.textContent = String(leadCounter);
+      [pillWebhook, pillCounter].forEach((pill) => {
+        if (!pill) return;
+        pill.classList.add('is-pulsing');
+        setTimeout(() => pill.classList.remove('is-pulsing'), 340);
+      });
     });
   }
 }
 
 // ============================================================================
-// 3. Interactive Fluid Work Deck (1:1 Pointer Drag + Momentum + Rubber-banding)
+// 5. Working Interactive Mini-Apps Inside Work Deck Cards
+// ============================================================================
+function initInteractiveCardDemos() {
+  // Prevent horizontal deck drag from capturing interactions inside mini-apps
+  document.querySelectorAll('[data-no-drag]').forEach((el) => {
+    el.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+    });
+  });
+
+  // 1) СеверСтрой foundation quiz
+  const severPriceEl = document.getElementById('sever-price-label');
+  const severOpts = document.querySelectorAll('.js-sever-opt');
+  severOpts.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      severOpts.forEach((b) => b.classList.toggle('is-on', b === btn));
+      if (severPriceEl && btn.dataset.price) {
+        severPriceEl.textContent = btn.dataset.price;
+      }
+    });
+  });
+
+  // 2) МЯСО & БУЛКА cart stepper
+  const minusBtn = document.getElementById('burger-minus');
+  const plusBtn = document.getElementById('burger-plus');
+  const qtyEl = document.getElementById('burger-qty');
+  const subtotalEl = document.getElementById('burger-subtotal');
+  const discountEl = document.getElementById('burger-discount');
+  const totalEl = document.getElementById('burger-total');
+
+  let burgerQty = 2;
+  const unitPrice = 490;
+  const renderBurgerCart = () => {
+    const sub = burgerQty * unitPrice;
+    const disc = Math.round(sub * 0.2);
+    const total = sub - disc;
+    if (qtyEl) qtyEl.textContent = String(burgerQty);
+    if (subtotalEl) subtotalEl.textContent = `${sub.toLocaleString('ru-RU')} ₽`;
+    if (discountEl) discountEl.textContent = `−${disc.toLocaleString('ru-RU')} ₽`;
+    if (totalEl) totalEl.textContent = `${total.toLocaleString('ru-RU')} ₽`;
+  };
+
+  if (minusBtn) {
+    minusBtn.addEventListener('click', () => {
+      burgerQty = Math.max(1, burgerQty - 1);
+      renderBurgerCart();
+    });
+  }
+  if (plusBtn) {
+    plusBtn.addEventListener('click', () => {
+      burgerQty = Math.min(12, burgerQty + 1);
+      renderBurgerCart();
+    });
+  }
+
+  // 3) PRIME DETAILING class switch + Before/After slider
+  const detClasses = document.querySelectorAll('.js-det-class');
+  const detPriceVal = document.getElementById('det-price-val');
+  detClasses.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      detClasses.forEach((b) => b.classList.toggle('is-on', b === btn));
+      if (detPriceVal && btn.dataset.price) {
+        detPriceVal.textContent = btn.dataset.price;
+      }
+    });
+  });
+
+  const detRange = document.getElementById('det-compare-range');
+  const detTop = document.getElementById('det-compare-top');
+  const detDivider = document.getElementById('det-compare-divider');
+  if (detRange && detTop && detDivider) {
+    detRange.addEventListener('input', () => {
+      const val = Number(detRange.value);
+      detTop.style.clipPath = `inset(0 0 0 ${val}%)`;
+      detDivider.style.left = `${val}%`;
+    });
+  }
+
+  // 4) LeadParser live scan simulation
+  const scanBtn = document.getElementById('parser-scan-btn');
+  const parserLog = document.getElementById('parser-log');
+  const parserAlert = document.getElementById('parser-alert');
+  const scanSamples = [
+    { city: 'СПб • Стоматологии', total: 89, hot: 19, alert: 'TG Alert: «Нужен квиз-сайт для клиники»' },
+    { city: 'Казань • Мебель на заказ', total: 116, hot: 31, alert: 'TG Alert: «Ищем разработку лендинга + ТГ-бот»' },
+    { city: 'Москва • Детейлинг', total: 154, hot: 24, alert: 'TG Alert: «Нужен калькулятор услуг на сайт»' },
+  ];
+  let scanIdx = 0;
+
+  if (scanBtn && parserLog) {
+    scanBtn.addEventListener('click', () => {
+      const sample = scanSamples[scanIdx % scanSamples.length];
+      scanIdx += 1;
+
+      const line1 = document.createElement('div');
+      line1.className = 'mini-term-line';
+      line1.innerHTML = `<span class="m-blue">OK</span> ${sample.total} компаний • ${escapeHtml(sample.city)}`;
+
+      const line2 = document.createElement('div');
+      line2.className = 'mini-term-line';
+      line2.innerHTML = `<span class="m-blue">HIT</span> ${sample.hot} контактов без сайта → Telegram`;
+
+      parserLog.appendChild(line1);
+      parserLog.appendChild(line2);
+      parserLog.scrollTop = parserLog.scrollHeight;
+      if (parserAlert) parserAlert.textContent = sample.alert;
+    });
+  }
+}
+
+// ============================================================================
+// 6. Interactive Fluid Work Deck (1:1 Pointer Drag + Momentum + Rubber-banding)
 // ============================================================================
 function initFluidWorkDeck() {
   const viewport = document.getElementById('deck-viewport');
@@ -433,7 +624,6 @@ function initFluidWorkDeck() {
       return Math.max(-maxScroll, Math.min(0, target));
     });
 
-    // Ensure unique trailing snaps don't get stuck if multiple cards fit at end
     currentIndex = Math.min(currentIndex, snapPoints.length - 1);
   };
 
@@ -442,8 +632,7 @@ function initFluidWorkDeck() {
     if (nextBtn) nextBtn.disabled = currentIndex >= snapPoints.length - 1;
 
     if (dotsWrap) {
-      const dots = dotsWrap.querySelectorAll('.deck-dot');
-      dots.forEach((dot, idx) => {
+      dotsWrap.querySelectorAll('.deck-dot').forEach((dot, idx) => {
         dot.classList.toggle('is-active', idx === currentIndex);
         dot.setAttribute('aria-current', idx === currentIndex ? 'true' : 'false');
       });
@@ -497,7 +686,6 @@ function initFluidWorkDeck() {
     }).observe(viewport);
   }
 
-  // Category filter buttons
   filterBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
       const filter = btn.dataset.filter || 'all';
@@ -513,7 +701,6 @@ function initFluidWorkDeck() {
   if (prevBtn) prevBtn.addEventListener('click', () => snapToIndex(currentIndex - 1));
   if (nextBtn) nextBtn.addEventListener('click', () => snapToIndex(currentIndex + 1));
 
-  // 1:1 Pointer Drag + Momentum Projection + Rubber-Banding
   let pointerActive = false;
   let isDragging = false;
   let pointerId = null;
@@ -525,13 +712,12 @@ function initFluidWorkDeck() {
 
   viewport.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
-    // Let buttons inside cards respond immediately if tapped cleanly without drag
     pointerActive = true;
     isDragging = false;
     pointerId = e.pointerId;
     startX = e.clientX;
     startY = e.clientY;
-    startTrackX = currentX; // Grab from live on-screen position (interruptible!)
+    startTrackX = currentX;
     history = [{ x: currentX, t: performance.now() }];
   });
 
@@ -543,7 +729,6 @@ function initFluidWorkDeck() {
     if (!isDragging) {
       if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
       if (Math.abs(dy) > Math.abs(dx)) {
-        // User is scrolling vertically; release drag attempt
         pointerActive = false;
         return;
       }
@@ -561,14 +746,10 @@ function initFluidWorkDeck() {
     let rawX = startTrackX + dx;
     const vpDim = Math.max(viewport.clientWidth, 320);
 
-    if (rawX > maxX) {
-      rawX = maxX + rubberband(rawX - maxX, vpDim);
-    } else if (rawX < minX) {
-      rawX = minX + rubberband(rawX - minX, vpDim);
-    }
+    if (rawX > maxX) rawX = maxX + rubberband(rawX - maxX, vpDim);
+    else if (rawX < minX) rawX = minX + rubberband(rawX - minX, vpDim);
 
     spring.setImmediate(rawX);
-
     const now = performance.now();
     history.push({ x: rawX, t: now });
     history = history.filter((p) => now - p.t <= 100);
@@ -590,9 +771,7 @@ function initFluidWorkDeck() {
       const first = history[0];
       const last = history[history.length - 1];
       const dt = (last.t - first.t) / 1000;
-      if (dt > 0.005) {
-        releaseVel = (last.x - first.x) / dt;
-      }
+      if (dt > 0.005) releaseVel = (last.x - first.x) / dt;
     }
 
     const projectedX = currentX + project(releaseVel, 0.995);
@@ -628,7 +807,93 @@ function initFluidWorkDeck() {
 }
 
 // ============================================================================
-// 4. Draggable Apple iOS Sheets (with Page Canvas Push-Back & Velocity Dismiss)
+// 7. Interactive Bento Project Estimator
+// ============================================================================
+function initProjectEstimator() {
+  const baseBtns = document.querySelectorAll('[data-segmented="est-base"] .segmented-btn');
+  const addonInputs = document.querySelectorAll('.est-addon');
+  const priceEl = document.getElementById('est-price');
+  const daysEl = document.getElementById('est-days');
+  const pillsEl = document.getElementById('est-included-pills');
+  const submitBtn = document.getElementById('est-submit-btn');
+
+  if (!baseBtns.length || !priceEl) return;
+
+  let basePrice = 22000;
+  let baseDays = 6;
+  let baseFormat = 'Сайт с квизом, калькулятором или корзиной';
+  let currentSummaryText = '';
+
+  const priceSpring = new Spring({
+    value: 28000,
+    damping: 1.0,
+    response: 0.28,
+    onUpdate: (v) => {
+      priceEl.textContent = `${Math.round(v).toLocaleString('ru-RU')} ₽`;
+    },
+  });
+
+  const recalc = (immediate = false) => {
+    let total = basePrice;
+    let days = baseDays;
+    const included = [baseFormat];
+
+    addonInputs.forEach((inp) => {
+      if (inp.checked) {
+        total += Number(inp.dataset.price || 0);
+        days += Number(inp.dataset.days || 0);
+        if (inp.dataset.label) included.push(inp.dataset.label);
+      }
+    });
+
+    const minDays = Math.max(2, days - 1);
+    const maxDays = Math.max(minDays + 1, days + 1);
+    const daysLabel = minDays <= 2 ? 'до 48 часов' : `${minDays}–${maxDays} дней`;
+
+    if (daysEl) daysEl.textContent = daysLabel;
+
+    if (pillsEl) {
+      pillsEl.innerHTML = '';
+      included.forEach((label) => {
+        const span = document.createElement('span');
+        span.className = 'est-pill';
+        span.textContent = label;
+        pillsEl.appendChild(span);
+      });
+    }
+
+    currentSummaryText = `${total.toLocaleString('ru-RU')} ₽ (${daysLabel})`;
+
+    if (immediate) priceSpring.setImmediate(total);
+    else priceSpring.animateTo(total);
+  };
+
+  baseBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      basePrice = Number(btn.dataset.basePrice || 15000);
+      baseDays = Number(btn.dataset.baseDays || 4);
+      baseFormat = btn.dataset.baseFormat || 'Лендинг под ключ';
+      recalc(false);
+    });
+  });
+
+  addonInputs.forEach((inp) => {
+    inp.addEventListener('change', () => recalc(false));
+  });
+
+  recalc(true);
+
+  if (submitBtn) {
+    submitBtn.addEventListener('click', () => {
+      if (typeof window._openContactWith === 'function') {
+        window._openContactWith(baseFormat, `Расчет: ${currentSummaryText}`);
+      }
+    });
+  }
+}
+
+// ============================================================================
+// 8. Draggable Apple iOS Sheets
 // ============================================================================
 function initAllSheets() {
   const pageCanvas = document.getElementById('page-canvas');
@@ -668,12 +933,9 @@ function createSheetController(overlay, pageCanvas, allControllers) {
   const updateVisuals = (y) => {
     currentY = y;
     const height = Math.max(surface ? surface.offsetHeight : 480, 260);
-    if (surface) {
-      surface.style.transform = `translate3d(0, ${y}px, 0)`;
-    }
+    if (surface) surface.style.transform = `translate3d(0, ${y}px, 0)`;
     if (backdrop) {
-      const progress = Math.max(0, Math.min(1, 1 - y / height));
-      backdrop.style.opacity = String(progress);
+      backdrop.style.opacity = String(Math.max(0, Math.min(1, 1 - y / height)));
     }
   };
 
@@ -717,7 +979,6 @@ function createSheetController(overlay, pageCanvas, allControllers) {
     });
   };
 
-  // Drag-to-dismiss on the top grabber zone
   if (handle && surface) {
     let dragging = false;
     let startPointerY = 0;
@@ -738,9 +999,7 @@ function createSheetController(overlay, pageCanvas, allControllers) {
       if (!dragging) return;
       const dy = e.clientY - startPointerY;
       let nextY = startSheetY + dy;
-      if (nextY < 0) {
-        nextY = rubberband(nextY, 220);
-      }
+      if (nextY < 0) nextY = rubberband(nextY, 220);
       spring.setImmediate(nextY);
       const now = performance.now();
       history.push({ y: nextY, t: now });
@@ -762,9 +1021,8 @@ function createSheetController(overlay, pageCanvas, allControllers) {
         if (dt > 0.005) vel = (last.y - first.y) / dt;
       }
 
-      const projected = currentY + project(vel, 0.99);
       const threshold = Math.min(180, (surface.offsetHeight || 460) * 0.34);
-      if (projected > threshold) {
+      if (currentY + project(vel, 0.99) > threshold) {
         close(vel);
       } else {
         spring.animateTo(0, { velocity: vel, damping: 0.88, response: 0.34 });
@@ -775,15 +1033,11 @@ function createSheetController(overlay, pageCanvas, allControllers) {
     handle.addEventListener('pointercancel', releaseHandle);
   }
 
-  return {
-    open,
-    close,
-    isOpen: () => isOpenState,
-  };
+  return { open, close, isOpen: () => isOpenState };
 }
 
 // ============================================================================
-// 5. Case Breakdown Sheet Details & Pre-Fill Handoff
+// 9. Case Breakdown Sheet Details
 // ============================================================================
 function initCaseDetails(sheets) {
   const caseData = {
@@ -892,7 +1146,7 @@ function initCaseDetails(sheets) {
 }
 
 // ============================================================================
-// 6. Contact Sheet, Inline Validation & Telegram Bot API Submission
+// 10. Contact Sheet, Inline Validation & Telegram Bot API Submission
 // ============================================================================
 function initContactForm(sheets) {
   const contactSheet = sheets['contact-sheet'];
@@ -1040,7 +1294,7 @@ function initContactForm(sheets) {
         `<b>Контакт:</b> ${escapeHtml(contact)}`,
         `<b>Формат:</b> ${escapeHtml(format)}`,
       ];
-      if (ref) lines.push(`<b>Ориентир:</b> ${escapeHtml(ref)}`);
+      if (ref) lines.push(`<b>Выбрано:</b> ${escapeHtml(ref)}`);
 
       const origText = submitBtn ? submitBtn.textContent : '';
       if (submitBtn) {
