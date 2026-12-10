@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=5">
+  <link rel="stylesheet" href="./style.css?v=6">
 </head>
 <body>
   <div class="page-canvas" id="page-canvas">
@@ -83,8 +83,16 @@
             </div>
           </div>
 
-          <!-- 3D Spring-Tilting Titanium iPhone + Floating Telemetry Pills -->
+          <!-- 3D Spring-Tilting Titanium iPhone + Live Signal Pipeline + Floating Telemetry Pills -->
           <div class="hero-device-col">
+            <div class="signal-pipeline" id="signal-pipeline" aria-hidden="true">
+              <span class="signal-node">Сайт</span>
+              <span class="signal-track"><span class="signal-packet" id="signal-packet"></span></span>
+              <span class="signal-node">Bot API</span>
+              <span class="signal-track"><span class="signal-packet signal-packet-2" id="signal-packet-2"></span></span>
+              <span class="signal-node is-tg">Telegram</span>
+            </div>
+
             <div class="device-tilt-stage" id="device-tilt-stage">
               <div class="telemetry-pill telemetry-top" id="pill-webhook">
                 <span class="telemetry-dot" aria-hidden="true"></span>
@@ -166,50 +174,53 @@
         </div>
       </section>
 
-      <!-- Space Black Pro Band: Interactive Fluid Work Deck -->
+      <!-- Spatial OS Studio Workbench: Draggable Windows & macOS Glass Dock -->
       <section class="section work-section-pro" id="work">
         <div class="pro-rim-glow" aria-hidden="true"></div>
         <div class="container">
           <div class="work-header">
             <div>
-              <h2 class="section-title">Избранные работы</h2>
-              <p class="section-subtitle">Превью внутри карточек интерактивные — пощёлкайте квиз, корзину, ползунок и парсер прямо здесь.</p>
-            </div>
-
-            <div class="work-controls">
-              <div class="segmented-control segmented-dark" data-segmented="category" role="tablist" aria-label="Фильтр проектов">
-                <div class="segmented-indicator" aria-hidden="true"></div>
-                <button type="button" class="segmented-btn is-active" data-filter="all" role="tab" aria-selected="true">Все</button>
-                <button type="button" class="segmented-btn" data-filter="sites" role="tab" aria-selected="false">Сайты</button>
-                <button type="button" class="segmented-btn" data-filter="bots" role="tab" aria-selected="false">Боты</button>
-              </div>
-
-              <div class="deck-arrows" aria-label="Перелистывание карточек">
-                <button type="button" class="icon-circle-btn icon-circle-dark" id="deck-prev-btn" aria-label="Предыдущий проект">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M15 6L9 12L15 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                  </svg>
-                </button>
-                <button type="button" class="icon-circle-btn icon-circle-dark" id="deck-next-btn" aria-label="Следующий проект">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M9 6L15 12L9 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                  </svg>
-                </button>
-              </div>
+              <h2 class="section-title">Интерактивный рабочий стол</h2>
+              <p class="section-subtitle">Хватайте и перетаскивайте окна за шапку, сворачивайте в Док или переключайте режим раскладки — каждый сайт внутри работает вживую.</p>
             </div>
           </div>
-        </div>
 
-        <div class="deck-viewport" id="deck-viewport">
-          <div class="deck-track" id="deck-track">
-            <!-- Card 1: СеверСтрой (Interactive Foundation Quiz) -->
-            <article class="work-card work-card-dark" data-category="sites" data-case-id="sever">
-              <div class="work-preview">
-                <div class="mini-browser">
-                  <div class="mini-browser-top">
-                    <div class="mini-dots" aria-hidden="true"><span></span><span></span><span></span></div>
-                    <div class="mini-address">severstroy-dom.ru</div>
+          <div class="workbench-frame" id="workbench-frame">
+            <div class="workbench-wallpaper" aria-hidden="true"></div>
+
+            <!-- Translucent macOS Menu Bar -->
+            <div class="workbench-menubar">
+              <div class="wb-menu-left">
+                <span class="wb-apple-dot" aria-hidden="true"></span>
+                <strong class="wb-active-app" id="wb-active-app">СеверСтрой</strong>
+                <span class="wb-menu-hint">перетащите окно или выберите вид</span>
+              </div>
+
+              <div class="segmented-control segmented-dark wb-layout-control" data-segmented="wb-layout" role="tablist" aria-label="Режим раскладки окон">
+                <div class="segmented-indicator" aria-hidden="true"></div>
+                <button type="button" class="segmented-btn is-active" data-layout="desktop" role="tab" aria-selected="true">Стол</button>
+                <button type="button" class="segmented-btn" data-layout="fan" role="tab" aria-selected="false">Веер</button>
+                <button type="button" class="segmented-btn" data-layout="grid" role="tab" aria-selected="false">Сетка</button>
+              </div>
+
+              <button type="button" class="wb-reset-btn" id="wb-reset-btn">Сбросить</button>
+            </div>
+
+            <!-- Spatial Desktop Area with 4 Physical Draggable OS Windows -->
+            <div class="workbench-desktop" id="workbench-desktop">
+              <!-- Window 1: СеверСтрой -->
+              <article class="os-window is-active-window" data-win-id="sever" data-app-name="СеверСтрой" data-case-id="sever" tabindex="0">
+                <div class="os-win-bar" data-win-handle>
+                  <div class="traffic-lights" data-no-drag>
+                    <button type="button" class="tl-btn tl-close js-win-minimize" aria-label="Свернуть окно СеверСтрой" title="Свернуть в Док"></button>
+                    <button type="button" class="tl-btn tl-min js-win-shade" aria-label="Сжать окно СеверСтрой" title="Свернуть шапку"></button>
+                    <button type="button" class="tl-btn tl-expand js-win-focus" aria-label="Развернуть окно СеверСтрой" title="Фокус на окне"></button>
                   </div>
+                  <div class="os-win-url">severstroy-dom.ru</div>
+                  <span class="os-win-badge">Квиз</span>
+                </div>
+
+                <div class="os-win-content">
                   <!-- REPLACE WITH REAL SCREENSHOT -->
                   <div class="mini-canvas mini-sever" data-no-drag>
                     <div class="mini-sever-head">
@@ -230,28 +241,33 @@
                       </div>
                     </div>
                   </div>
-                </div>
-              </div>
 
-              <div class="work-card-body">
-                <div class="work-meta">Строительство</div>
-                <h3 class="work-title">СеверСтрой</h3>
-                <p class="work-outcome">Квиз-калькулятор на 4 шага, передающий параметры объекта и смету сразу в чат бригады.</p>
-                <div class="work-card-actions">
-                  <button type="button" class="btn btn-dark-ghost btn-compact js-open-case" data-case="sever">Подробнее</button>
-                  <button type="button" class="btn btn-primary btn-compact js-order-similar" data-case-name="СеверСтрой" data-format="Сайт с квизом, калькулятором или корзиной">Заказать похожий</button>
-                </div>
-              </div>
-            </article>
-
-            <!-- Card 2: МЯСО & БУЛКА (Interactive Cart Stepper) -->
-            <article class="work-card work-card-dark" data-category="sites" data-case-id="burger">
-              <div class="work-preview">
-                <div class="mini-browser">
-                  <div class="mini-browser-top">
-                    <div class="mini-dots" aria-hidden="true"><span></span><span></span><span></span></div>
-                    <div class="mini-address">myaso-bulka.delivery</div>
+                  <div class="os-win-footer" data-no-drag>
+                    <div class="os-win-info">
+                      <h3>СеверСтрой</h3>
+                      <p>4-шаговый квиз с мгновенной отправкой сметы в Telegram.</p>
+                    </div>
+                    <div class="os-win-actions">
+                      <button type="button" class="btn btn-dark-ghost btn-xs js-open-case" data-case="sever">Подробнее</button>
+                      <button type="button" class="btn btn-primary btn-xs js-order-similar" data-case-name="СеверСтрой" data-format="Сайт с квизом, калькулятором или корзиной">Похожий</button>
+                    </div>
                   </div>
+                </div>
+              </article>
+
+              <!-- Window 2: МЯСО & БУЛКА -->
+              <article class="os-window" data-win-id="burger" data-app-name="МЯСО и БУЛКА" data-case-id="burger" tabindex="0">
+                <div class="os-win-bar" data-win-handle>
+                  <div class="traffic-lights" data-no-drag>
+                    <button type="button" class="tl-btn tl-close js-win-minimize" aria-label="Свернуть окно МЯСО и БУЛКА" title="Свернуть в Док"></button>
+                    <button type="button" class="tl-btn tl-min js-win-shade" aria-label="Сжать окно МЯСО и БУЛКА" title="Свернуть шапку"></button>
+                    <button type="button" class="tl-btn tl-expand js-win-focus" aria-label="Развернуть окно МЯСО и БУЛКА" title="Фокус на окне"></button>
+                  </div>
+                  <div class="os-win-url">myaso-bulka.delivery</div>
+                  <span class="os-win-badge">Корзина</span>
+                </div>
+
+                <div class="os-win-content">
                   <!-- REPLACE WITH REAL SCREENSHOT -->
                   <div class="mini-canvas mini-burger" data-no-drag>
                     <div class="mini-sever-head">
@@ -275,28 +291,33 @@
                       </div>
                     </div>
                   </div>
-                </div>
-              </div>
 
-              <div class="work-card-body">
-                <div class="work-meta">Доставка еды</div>
-                <h3 class="work-title">МЯСО &amp; БУЛКА</h3>
-                <p class="work-outcome">Прямая витрина с живой корзиной, автоматической скидкой 20% и отправкой чека на кассу в Telegram.</p>
-                <div class="work-card-actions">
-                  <button type="button" class="btn btn-dark-ghost btn-compact js-open-case" data-case="burger">Подробнее</button>
-                  <button type="button" class="btn btn-primary btn-compact js-order-similar" data-case-name="МЯСО &amp; БУЛКА" data-format="Сайт с квизом, калькулятором или корзиной">Заказать похожий</button>
-                </div>
-              </div>
-            </article>
-
-            <!-- Card 3: PRIME DETAILING (Interactive Class Selector + Before/After Slider) -->
-            <article class="work-card work-card-dark" data-category="sites" data-case-id="detailing">
-              <div class="work-preview">
-                <div class="mini-browser">
-                  <div class="mini-browser-top">
-                    <div class="mini-dots" aria-hidden="true"><span></span><span></span><span></span></div>
-                    <div class="mini-address">prime-detailing.pro</div>
+                  <div class="os-win-footer" data-no-drag>
+                    <div class="os-win-info">
+                      <h3>МЯСО &amp; БУЛКА</h3>
+                      <p>Доставка со скидкой 20% и отправкой чека в ТГ без комиссий.</p>
+                    </div>
+                    <div class="os-win-actions">
+                      <button type="button" class="btn btn-dark-ghost btn-xs js-open-case" data-case="burger">Подробнее</button>
+                      <button type="button" class="btn btn-primary btn-xs js-order-similar" data-case-name="МЯСО &amp; БУЛКА" data-format="Сайт с квизом, калькулятором или корзиной">Похожий</button>
+                    </div>
                   </div>
+                </div>
+              </article>
+
+              <!-- Window 3: PRIME DETAILING -->
+              <article class="os-window" data-win-id="detailing" data-app-name="PRIME DETAILING" data-case-id="detailing" tabindex="0">
+                <div class="os-win-bar" data-win-handle>
+                  <div class="traffic-lights" data-no-drag>
+                    <button type="button" class="tl-btn tl-close js-win-minimize" aria-label="Свернуть окно PRIME DETAILING" title="Свернуть в Док"></button>
+                    <button type="button" class="tl-btn tl-min js-win-shade" aria-label="Сжать окно PRIME DETAILING" title="Свернуть шапку"></button>
+                    <button type="button" class="tl-btn tl-expand js-win-focus" aria-label="Развернуть окно PRIME DETAILING" title="Фокус на окне"></button>
+                  </div>
+                  <div class="os-win-url">prime-detailing.pro</div>
+                  <span class="os-win-badge">До/После</span>
+                </div>
+
+                <div class="os-win-content">
                   <!-- REPLACE WITH REAL SCREENSHOT -->
                   <div class="mini-canvas mini-detailing" data-no-drag>
                     <div class="mini-sever-head">
@@ -318,28 +339,33 @@
                       <span class="mini-tg-pill">t.me/+7...</span>
                     </div>
                   </div>
-                </div>
-              </div>
 
-              <div class="work-card-body">
-                <div class="work-meta">Автоуслуги</div>
-                <h3 class="work-title">PRIME DETAILING</h3>
-                <p class="work-outcome">Динамический прайс по классу кузова, интерактивное сравнение полировки и ссылка мастеру в 1 клик.</p>
-                <div class="work-card-actions">
-                  <button type="button" class="btn btn-dark-ghost btn-compact js-open-case" data-case="detailing">Подробнее</button>
-                  <button type="button" class="btn btn-primary btn-compact js-order-similar" data-case-name="PRIME DETAILING" data-format="Сайт с квизом, калькулятором или корзиной">Заказать похожий</button>
-                </div>
-              </div>
-            </article>
-
-            <!-- Card 4: LeadParser & TG Monitor (Interactive Terminal Scan) -->
-            <article class="work-card work-card-dark" data-category="bots" data-case-id="parser">
-              <div class="work-preview">
-                <div class="mini-browser">
-                  <div class="mini-browser-top">
-                    <div class="mini-dots" aria-hidden="true"><span></span><span></span><span></span></div>
-                    <div class="mini-address">tg://bot/leadparser_monitor</div>
+                  <div class="os-win-footer" data-no-drag>
+                    <div class="os-win-info">
+                      <h3>PRIME DETAILING</h3>
+                      <p>Калькулятор класса авто и ответ мастеру в Telegram в 1 клик.</p>
+                    </div>
+                    <div class="os-win-actions">
+                      <button type="button" class="btn btn-dark-ghost btn-xs js-open-case" data-case="detailing">Подробнее</button>
+                      <button type="button" class="btn btn-primary btn-xs js-order-similar" data-case-name="PRIME DETAILING" data-format="Сайт с квизом, калькулятором или корзиной">Похожий</button>
+                    </div>
                   </div>
+                </div>
+              </article>
+
+              <!-- Window 4: LeadParser & TG Monitor -->
+              <article class="os-window" data-win-id="parser" data-app-name="LeadParser" data-case-id="parser" tabindex="0">
+                <div class="os-win-bar" data-win-handle>
+                  <div class="traffic-lights" data-no-drag>
+                    <button type="button" class="tl-btn tl-close js-win-minimize" aria-label="Свернуть окно LeadParser" title="Свернуть в Док"></button>
+                    <button type="button" class="tl-btn tl-min js-win-shade" aria-label="Сжать окно LeadParser" title="Свернуть шапку"></button>
+                    <button type="button" class="tl-btn tl-expand js-win-focus" aria-label="Развернуть окно LeadParser" title="Фокус на окне"></button>
+                  </div>
+                  <div class="os-win-url">tg://bot/leadparser_monitor</div>
+                  <span class="os-win-badge">Python</span>
+                </div>
+
+                <div class="os-win-content">
                   <!-- REPLACE WITH REAL SCREENSHOT -->
                   <div class="mini-canvas mini-parser" data-no-drag>
                     <div class="mini-parser-head">
@@ -352,25 +378,61 @@
                     </div>
                     <div class="mini-alert-pill" id="parser-alert">TG Alert: Новый заказ «Нужен лендинг + бот»</div>
                   </div>
-                </div>
-              </div>
 
-              <div class="work-card-body">
-                <div class="work-meta">Автоматизация на Python</div>
-                <h3 class="work-title">LeadParser и TG Monitor</h3>
-                <p class="work-outcome">Сбор базы компаний с карт по городам и бот-перехватчик целевых заказов в реальном времени.</p>
-                <div class="work-card-actions">
-                  <button type="button" class="btn btn-dark-ghost btn-compact js-open-case" data-case="parser">Подробнее</button>
-                  <button type="button" class="btn btn-primary btn-compact js-order-similar" data-case-name="LeadParser и TG Monitor" data-format="Парсинг и Telegram-боты на Python">Заказать похожий</button>
+                  <div class="os-win-footer" data-no-drag>
+                    <div class="os-win-info">
+                      <h3>LeadParser и TG Monitor</h3>
+                      <p>Парсинг базы с карт и перехват целевых заявок в Telegram.</p>
+                    </div>
+                    <div class="os-win-actions">
+                      <button type="button" class="btn btn-dark-ghost btn-xs js-open-case" data-case="parser">Подробнее</button>
+                      <button type="button" class="btn btn-primary btn-xs js-order-similar" data-case-name="LeadParser и TG Monitor" data-format="Парсинг и Telegram-боты на Python">Похожий</button>
+                    </div>
+                  </div>
                 </div>
+              </article>
+            </div>
+
+            <!-- Gaussian-Magnifying macOS Glass Dock -->
+            <div class="workbench-dock-wrap">
+              <div class="workbench-dock" id="workbench-dock" role="toolbar" aria-label="Панель проектов">
+                <button type="button" class="dock-item is-open is-active-app" data-dock-win="sever" aria-label="Открыть СеверСтрой">
+                  <span class="dock-tooltip">СеверСтрой</span>
+                  <span class="dock-icon dock-icon-sever">СС</span>
+                  <span class="dock-dot" aria-hidden="true"></span>
+                </button>
+
+                <button type="button" class="dock-item is-open" data-dock-win="burger" aria-label="Открыть МЯСО и БУЛКА">
+                  <span class="dock-tooltip">МЯСО и БУЛКА</span>
+                  <span class="dock-icon dock-icon-burger">МБ</span>
+                  <span class="dock-dot" aria-hidden="true"></span>
+                </button>
+
+                <button type="button" class="dock-item is-open" data-dock-win="detailing" aria-label="Открыть PRIME DETAILING">
+                  <span class="dock-tooltip">PRIME DETAILING</span>
+                  <span class="dock-icon dock-icon-detailing">PD</span>
+                  <span class="dock-dot" aria-hidden="true"></span>
+                </button>
+
+                <button type="button" class="dock-item is-open" data-dock-win="parser" aria-label="Открыть LeadParser">
+                  <span class="dock-tooltip">LeadParser</span>
+                  <span class="dock-icon dock-icon-parser">PY</span>
+                  <span class="dock-dot" aria-hidden="true"></span>
+                </button>
+
+                <span class="dock-divider" aria-hidden="true"></span>
+
+                <button type="button" class="dock-item js-open-contact" aria-label="Отправить заявку в Telegram">
+                  <span class="dock-tooltip">Написать в Telegram</span>
+                  <span class="dock-icon dock-icon-tg">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="M21 4L3 11L9.5 13.5L17.5 7.5L11.5 14.5L12 20L15 17L18.5 19.5L21 4Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+                    </svg>
+                  </span>
+                </button>
               </div>
-            </article>
+            </div>
           </div>
-        </div>
-
-        <div class="container deck-footer">
-          <div class="deck-dots" id="deck-dots" aria-label="Навигация по карточкам"></div>
-          <span class="deck-hint">Потяните карточки влево или вправо</span>
         </div>
       </section>
 
@@ -691,6 +753,6 @@
     </div>
   </div>
 
-  <script src="./script.js?v=5"></script>
+  <script src="./script.js?v=6"></script>
 </body>
 </html>

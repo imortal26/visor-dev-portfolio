@@ -120,7 +120,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initHeroDeviceTilt();
   initHeroTelegramSimulator();
   initInteractiveCardDemos();
-  initFluidWorkDeck();
+  initSpatialWorkbench();
   initProjectEstimator();
   const sheets = initAllSheets();
   initCaseDetails(sheets);
@@ -465,6 +465,13 @@ function initHeroTelegramSimulator() {
         pill.classList.add('is-pulsing');
         setTimeout(() => pill.classList.remove('is-pulsing'), 340);
       });
+
+      const signalBar = document.getElementById('signal-pipeline');
+      if (signalBar) {
+        signalBar.classList.remove('is-firing');
+        void signalBar.offsetWidth;
+        signalBar.classList.add('is-firing');
+      }
     });
   }
 }
@@ -581,229 +588,439 @@ function initInteractiveCardDemos() {
 }
 
 // ============================================================================
-// 6. Interactive Fluid Work Deck (1:1 Pointer Drag + Momentum + Rubber-banding)
+// 6. Spatial OS Studio Workbench (Draggable Windows + 3 Layouts + Glass Dock)
 // ============================================================================
-function initFluidWorkDeck() {
-  const viewport = document.getElementById('deck-viewport');
-  const track = document.getElementById('deck-track');
-  const dotsWrap = document.getElementById('deck-dots');
-  const prevBtn = document.getElementById('deck-prev-btn');
-  const nextBtn = document.getElementById('deck-next-btn');
-  const filterBtns = document.querySelectorAll('[data-segmented="category"] .segmented-btn');
+function initSpatialWorkbench() {
+  const desktop = document.getElementById('workbench-desktop');
+  const activeAppLabel = document.getElementById('wb-active-app');
+  const layoutBtns = document.querySelectorAll('[data-segmented="wb-layout"] .segmented-btn');
+  const resetBtn = document.getElementById('wb-reset-btn');
+  const dock = document.getElementById('workbench-dock');
 
-  if (!viewport || !track) return;
+  if (!desktop) return;
 
-  const allCards = Array.from(track.querySelectorAll('.work-card'));
-  let visibleCards = allCards.slice();
-  let snapPoints = [0];
-  let currentIndex = 0;
-  let currentX = 0;
+  const windowEls = Array.from(desktop.querySelectorAll('.os-window'));
+  if (!windowEls.length) return;
 
-  const spring = new Spring({
-    value: 0,
-    damping: 0.88,
-    response: 0.4,
-    onUpdate: (x) => {
-      currentX = x;
-      track.style.transform = `translate3d(${x}px, 0, 0)`;
-    },
+  let currentLayout = 'desktop';
+  let topZ = 10;
+  let activeId = windowEls[0].dataset.winId;
+  let focusedId = null;
+
+  const isMobileMode = () => window.innerWidth < 860;
+
+  // Per-window state & 5 independent springs
+  const winMap = new Map();
+
+  windowEls.forEach((el) => {
+    const id = el.dataset.winId;
+    const state = {
+      id,
+      el,
+      appName: el.dataset.appName || id,
+      x: 0,
+      y: 0,
+      scale: 1,
+      rotY: 0,
+      opacity: 1,
+      minimized: false,
+      shaded: false,
+      customPos: null,
+      render() {
+        if (isMobileMode()) return;
+        el.style.transform = `translate3d(${this.x.toFixed(1)}px, ${this.y.toFixed(1)}px, 0) scale(${this.scale.toFixed(3)}) rotateY(${this.rotY.toFixed(2)}deg)`;
+        el.style.opacity = this.opacity.toFixed(3);
+      },
+    };
+
+    state.sx = new Spring({ damping: 0.88, response: 0.38, onUpdate: (v) => { state.x = v; state.render(); } });
+    state.sy = new Spring({ damping: 0.88, response: 0.38, onUpdate: (v) => { state.y = v; state.render(); } });
+    state.ss = new Spring({ value: 1, damping: 1.0, response: 0.34, onUpdate: (v) => { state.scale = v; state.render(); } });
+    state.sr = new Spring({ damping: 1.0, response: 0.38, onUpdate: (v) => { state.rotY = v; state.render(); } });
+    state.so = new Spring({ value: 1, damping: 1.0, response: 0.25, onUpdate: (v) => { state.opacity = v; state.render(); } });
+
+    winMap.set(id, state);
   });
 
-  const computeSnaps = () => {
-    const vpWidth = viewport.clientWidth;
-    const maxScroll = Math.max(0, track.scrollWidth - vpWidth);
-    const padLeft = parseFloat(getComputedStyle(track).paddingLeft) || 24;
+  const syncDockIndicators = () => {
+    if (!dock) return;
+    dock.querySelectorAll('[data-dock-win]').forEach((btn) => {
+      const id = btn.dataset.dockWin;
+      const st = winMap.get(id);
+      if (!st) return;
+      btn.classList.toggle('is-open', !st.minimized);
+      btn.classList.toggle('is-active-app', id === activeId && !st.minimized);
+    });
+  };
 
-    if (!visibleCards.length) {
-      snapPoints = [0];
+  const syncMobileActive = () => {
+    const mobile = isMobileMode();
+    windowEls.forEach((el) => {
+      const id = el.dataset.winId;
+      el.classList.toggle('is-mobile-active', mobile && id === activeId);
+    });
+  };
+
+  const bringToFront = (id) => {
+    const st = winMap.get(id);
+    if (!st) return;
+    activeId = id;
+    topZ += 1;
+    st.el.style.zIndex = String(topZ);
+    windowEls.forEach((w) => w.classList.toggle('is-active-window', w === st.el));
+    if (activeAppLabel) activeAppLabel.textContent = st.appName;
+    syncDockIndicators();
+    syncMobileActive();
+  };
+
+  const getDesktopBounds = () => {
+    const dw = desktop.clientWidth || 1000;
+    const dh = desktop.clientHeight || 556;
+    const winW = windowEls[0].offsetWidth || 410;
+    const winH = 340;
+    return { dw, dh, winW, winH };
+  };
+
+  const getTargetFor = (st, idx, orderList) => {
+    const { dw, dh, winW, winH } = getDesktopBounds();
+
+    if (st.minimized) {
+      const dockBtn = dock?.querySelector(`[data-dock-win="${st.id}"]`);
+      const targetX = dockBtn ? dockBtn.offsetLeft + (dw - (dock?.offsetWidth || 320)) / 2 - winW / 2 : dw / 2 - winW / 2;
+      return { x: targetX, y: dh - 20, scale: 0.22, rotY: 0, opacity: 0 };
+    }
+
+    if (focusedId === st.id) {
+      const scale = dw < 600 ? 0.92 : 1.08;
+      return {
+        x: (dw - winW) / 2,
+        y: Math.max(22, (dh - winH) / 2 - 14),
+        scale,
+        rotY: 0,
+        opacity: 1,
+      };
+    }
+
+    if (currentLayout === 'grid') {
+      const cols = 2;
+      const col = idx % cols;
+      const row = Math.floor(idx / cols);
+      const scale = Math.min(0.76, (dw - 64) / (winW * 2.15), (dh - 44) / (winH * 2.12));
+      const cellW = winW * scale;
+      const cellH = winH * scale;
+      const gapX = Math.max(18, (dw - cellW * 2) / 3);
+      const gapY = Math.max(16, (dh - cellH * 2) / 3);
+      // Offset compensation because transform-origin is center
+      const ox = (winW * (1 - scale)) / 2;
+      const oy = (winH * (1 - scale)) / 2;
+      return {
+        x: gapX + col * (cellW + gapX) - ox,
+        y: gapY + row * (cellH + gapY) - oy,
+        scale,
+        rotY: 0,
+        opacity: 1,
+      };
+    }
+
+    if (currentLayout === 'fan') {
+      const activeIdx = Math.max(0, orderList.indexOf(activeId));
+      const rel = idx - activeIdx;
+      const centerX = (dw - winW) / 2;
+      const centerY = Math.max(24, (dh - winH) / 2 - 12);
+      const spread = Math.min(250, dw * 0.24);
+      const scale = Math.max(0.74, 1 - Math.abs(rel) * 0.12);
+      const rotY = Math.max(-24, Math.min(24, -rel * 13));
+      return {
+        x: centerX + rel * spread,
+        y: centerY + Math.abs(rel) * 16,
+        scale,
+        rotY,
+        opacity: Math.abs(rel) > 2 ? 0.45 : 1,
+      };
+    }
+
+    // Default 'desktop' (Стол): art-directed overlapping spatial arrangement
+    if (st.customPos) {
+      return { x: st.customPos.x, y: st.customPos.y, scale: 1, rotY: 0, opacity: 1 };
+    }
+
+    const scale = dw < 980 ? 0.86 : 0.94;
+    const presets = [
+      { rx: 0.04, ry: 0.06 },
+      { rx: 0.54, ry: 0.07 },
+      { rx: 0.14, ry: 0.34 },
+      { rx: 0.46, ry: 0.33 },
+    ];
+    const p = presets[idx % presets.length];
+    const maxX = Math.max(16, dw - winW - 16);
+    const maxY = Math.max(16, dh - winH - 24);
+    return {
+      x: Math.min(maxX, Math.max(16, p.rx * dw)),
+      y: Math.min(maxY, Math.max(16, p.ry * dh)),
+      scale,
+      rotY: 0,
+      opacity: 1,
+    };
+  };
+
+  const applyLayout = (immediate = false) => {
+    if (isMobileMode()) {
+      syncMobileActive();
+      syncDockIndicators();
       return;
     }
 
-    snapPoints = visibleCards.map((card) => {
-      const target = -(card.offsetLeft - padLeft);
-      return Math.max(-maxScroll, Math.min(0, target));
+    const orderList = windowEls.map((el) => el.dataset.winId);
+    windowEls.forEach((el, idx) => {
+      const st = winMap.get(el.dataset.winId);
+      const t = getTargetFor(st, idx, orderList);
+
+      if (currentLayout === 'fan' && !st.minimized) {
+        const activeIdx = Math.max(0, orderList.indexOf(activeId));
+        const dist = Math.abs(idx - activeIdx);
+        st.el.style.zIndex = String(20 - dist);
+      }
+
+      if (immediate) {
+        st.sx.setImmediate(t.x);
+        st.sy.setImmediate(t.y);
+        st.ss.setImmediate(t.scale);
+        st.sr.setImmediate(t.rotY);
+        st.so.setImmediate(t.opacity);
+      } else {
+        st.sx.animateTo(t.x, { damping: 0.88, response: 0.38 });
+        st.sy.animateTo(t.y, { damping: 0.88, response: 0.38 });
+        st.ss.animateTo(t.scale, { damping: 1.0, response: 0.34 });
+        st.sr.animateTo(t.rotY, { damping: 1.0, response: 0.38 });
+        st.so.animateTo(t.opacity, { damping: 1.0, response: 0.24 });
+      }
     });
-
-    currentIndex = Math.min(currentIndex, snapPoints.length - 1);
+    syncDockIndicators();
   };
 
-  const updateControls = () => {
-    if (prevBtn) prevBtn.disabled = currentIndex <= 0;
-    if (nextBtn) nextBtn.disabled = currentIndex >= snapPoints.length - 1;
-
-    if (dotsWrap) {
-      dotsWrap.querySelectorAll('.deck-dot').forEach((dot, idx) => {
-        dot.classList.toggle('is-active', idx === currentIndex);
-        dot.setAttribute('aria-current', idx === currentIndex ? 'true' : 'false');
-      });
-    }
-  };
-
-  const renderDots = () => {
-    if (!dotsWrap) return;
-    dotsWrap.innerHTML = '';
-    visibleCards.forEach((card, idx) => {
-      const dot = document.createElement('button');
-      dot.type = 'button';
-      dot.className = 'deck-dot';
-      const title = card.querySelector('.work-title')?.textContent || `Проект ${idx + 1}`;
-      dot.setAttribute('aria-label', `Показать: ${title}`);
-      dot.addEventListener('click', () => snapToIndex(idx, 0));
-      dotsWrap.appendChild(dot);
-    });
-    updateControls();
-  };
-
-  const snapToIndex = (index, releaseVelocity = 0, immediate = false) => {
-    const clamped = Math.max(0, Math.min(snapPoints.length - 1, index));
-    currentIndex = clamped;
-    const targetX = snapPoints[clamped] || 0;
-    updateControls();
-    if (immediate) {
-      spring.setImmediate(targetX);
-    } else {
-      spring.animateTo(targetX, {
-        velocity: releaseVelocity,
-        damping: Math.abs(releaseVelocity) > 120 ? 0.84 : 1.0,
-        response: 0.4,
-      });
-    }
-  };
-
-  const refreshLayout = (resetIndex = false) => {
-    computeSnaps();
-    if (resetIndex) currentIndex = 0;
-    renderDots();
-    snapToIndex(currentIndex, 0, true);
-  };
-
-  requestAnimationFrame(() => refreshLayout(true));
+  requestAnimationFrame(() => {
+    bringToFront(activeId);
+    applyLayout(true);
+  });
 
   if ('ResizeObserver' in window) {
-    new ResizeObserver(() => {
-      computeSnaps();
-      snapToIndex(currentIndex, 0, true);
-    }).observe(viewport);
+    new ResizeObserver(() => applyLayout(true)).observe(desktop);
   }
 
-  filterBtns.forEach((btn) => {
+  // Layout switcher buttons (Стол / Веер / Сетка)
+  layoutBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
-      const filter = btn.dataset.filter || 'all';
-      allCards.forEach((card) => {
-        const match = filter === 'all' || card.dataset.category === filter;
-        card.classList.toggle('is-filtered-out', !match);
+      currentLayout = btn.dataset.layout || 'desktop';
+      focusedId = null;
+      if (currentLayout !== 'desktop') {
+        winMap.forEach((st) => {
+          st.minimized = false;
+          st.el.classList.remove('is-minimized');
+        });
+      }
+      applyLayout(false);
+    });
+  });
+
+  // Reset button
+  if (resetBtn) {
+    resetBtn.addEventListener('click', () => {
+      focusedId = null;
+      winMap.forEach((st) => {
+        st.minimized = false;
+        st.shaded = false;
+        st.customPos = null;
+        st.el.classList.remove('is-minimized', 'is-shaded');
       });
-      visibleCards = allCards.filter((c) => !c.classList.contains('is-filtered-out'));
-      requestAnimationFrame(() => refreshLayout(true));
+      bringToFront('sever');
+      applyLayout(false);
     });
-  });
+  }
 
-  if (prevBtn) prevBtn.addEventListener('click', () => snapToIndex(currentIndex - 1));
-  if (nextBtn) nextBtn.addEventListener('click', () => snapToIndex(currentIndex + 1));
+  // Per-window dragging, click-to-focus & traffic light controls
+  windowEls.forEach((el) => {
+    const id = el.dataset.winId;
+    const st = winMap.get(id);
+    const handle = el.querySelector('[data-win-handle]');
+    const minBtn = el.querySelector('.js-win-minimize');
+    const shadeBtn = el.querySelector('.js-win-shade');
+    const focusBtn = el.querySelector('.js-win-focus');
 
-  let pointerActive = false;
-  let isDragging = false;
-  let pointerId = null;
-  let startX = 0;
-  let startY = 0;
-  let startTrackX = 0;
-  let history = [];
-  let suppressNextClick = false;
-
-  viewport.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 && e.pointerType === 'mouse') return;
-    pointerActive = true;
-    isDragging = false;
-    pointerId = e.pointerId;
-    startX = e.clientX;
-    startY = e.clientY;
-    startTrackX = currentX;
-    history = [{ x: currentX, t: performance.now() }];
-  });
-
-  viewport.addEventListener('pointermove', (e) => {
-    if (!pointerActive || e.pointerId !== pointerId) return;
-    const dx = e.clientX - startX;
-    const dy = e.clientY - startY;
-
-    if (!isDragging) {
-      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
-      if (Math.abs(dy) > Math.abs(dx)) {
-        pointerActive = false;
-        return;
-      }
-      isDragging = true;
-      suppressNextClick = true;
-      spring.stop();
-      viewport.classList.add('is-dragging');
-      try {
-        viewport.setPointerCapture(pointerId);
-      } catch (_) {}
-    }
-
-    const minX = snapPoints[snapPoints.length - 1] || 0;
-    const maxX = 0;
-    let rawX = startTrackX + dx;
-    const vpDim = Math.max(viewport.clientWidth, 320);
-
-    if (rawX > maxX) rawX = maxX + rubberband(rawX - maxX, vpDim);
-    else if (rawX < minX) rawX = minX + rubberband(rawX - minX, vpDim);
-
-    spring.setImmediate(rawX);
-    const now = performance.now();
-    history.push({ x: rawX, t: now });
-    history = history.filter((p) => now - p.t <= 100);
-  });
-
-  const endDrag = (e) => {
-    if (!pointerActive || e.pointerId !== pointerId) return;
-    pointerActive = false;
-
-    if (!isDragging) return;
-    isDragging = false;
-    viewport.classList.remove('is-dragging');
-    try {
-      viewport.releasePointerCapture(pointerId);
-    } catch (_) {}
-
-    let releaseVel = 0;
-    if (history.length >= 2) {
-      const first = history[0];
-      const last = history[history.length - 1];
-      const dt = (last.t - first.t) / 1000;
-      if (dt > 0.005) releaseVel = (last.x - first.x) / dt;
-    }
-
-    const projectedX = currentX + project(releaseVel, 0.995);
-    let bestIdx = 0;
-    let bestDist = Infinity;
-    snapPoints.forEach((pt, idx) => {
-      const d = Math.abs(projectedX - pt);
-      if (d < bestDist) {
-        bestDist = d;
-        bestIdx = idx;
+    el.addEventListener('pointerdown', () => {
+      if (isMobileMode()) return;
+      const prevActive = activeId;
+      bringToFront(id);
+      if (currentLayout === 'fan' && prevActive !== id) {
+        applyLayout(false);
       }
     });
 
-    snapToIndex(bestIdx, releaseVel);
-    setTimeout(() => {
-      suppressNextClick = false;
-    }, 60);
-  };
-
-  viewport.addEventListener('pointerup', endDrag);
-  viewport.addEventListener('pointercancel', endDrag);
-
-  viewport.addEventListener(
-    'click',
-    (e) => {
-      if (suppressNextClick) {
-        e.preventDefault();
+    if (minBtn) {
+      minBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-      }
-    },
-    true
-  );
+        if (isMobileMode()) return;
+        st.minimized = true;
+        if (focusedId === id) focusedId = null;
+        st.el.classList.add('is-minimized');
+        applyLayout(false);
+      });
+    }
+
+    if (shadeBtn) {
+      shadeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        st.shaded = !st.shaded;
+        st.el.classList.toggle('is-shaded', st.shaded);
+      });
+    }
+
+    if (focusBtn) {
+      focusBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (isMobileMode()) return;
+        st.shaded = false;
+        st.el.classList.remove('is-shaded');
+        focusedId = focusedId === id ? null : id;
+        bringToFront(id);
+        applyLayout(false);
+      });
+    }
+
+    if (handle) {
+      let dragging = false;
+      let pointerId = null;
+      let startPX = 0;
+      let startPY = 0;
+      let startWX = 0;
+      let startWY = 0;
+      let history = [];
+
+      handle.addEventListener('pointerdown', (e) => {
+        if (isMobileMode()) return;
+        if (e.target.closest('[data-no-drag]')) return;
+        if (currentLayout !== 'desktop' && focusedId !== id) {
+          // Switch smoothly back to free desktop mode if user grabs a window
+          currentLayout = 'desktop';
+          const desktopBtn = document.querySelector('[data-segmented="wb-layout"] [data-layout="desktop"]');
+          if (desktopBtn) desktopBtn.click();
+        }
+        focusedId = null;
+        dragging = true;
+        pointerId = e.pointerId;
+        st.sx.stop();
+        st.sy.stop();
+        handle.setPointerCapture(pointerId);
+        startPX = e.clientX;
+        startPY = e.clientY;
+        startWX = st.x;
+        startWY = st.y;
+        history = [{ x: st.x, y: st.y, t: performance.now() }];
+      });
+
+      handle.addEventListener('pointermove', (e) => {
+        if (!dragging || e.pointerId !== pointerId) return;
+        const { dw, dh, winW } = getDesktopBounds();
+        let nx = startWX + (e.clientX - startPX);
+        let ny = startWY + (e.clientY - startPY);
+
+        const minX = -winW * 0.25;
+        const maxX = dw - winW * 0.75;
+        const minY = 6;
+        const maxY = dh - 74;
+
+        if (nx < minX) nx = minX + rubberband(nx - minX, 140);
+        else if (nx > maxX) nx = maxX + rubberband(nx - maxX, 140);
+        if (ny < minY) ny = minY + rubberband(ny - minY, 120);
+        else if (ny > maxY) ny = maxY + rubberband(ny - maxY, 120);
+
+        st.sx.setImmediate(nx);
+        st.sy.setImmediate(ny);
+
+        const now = performance.now();
+        history.push({ x: nx, y: ny, t: now });
+        history = history.filter((p) => now - p.t <= 95);
+      });
+
+      const releaseWin = (e) => {
+        if (!dragging || e.pointerId !== pointerId) return;
+        dragging = false;
+        try {
+          handle.releasePointerCapture(pointerId);
+        } catch (_) {}
+
+        let vx = 0;
+        let vy = 0;
+        if (history.length >= 2) {
+          const first = history[0];
+          const last = history[history.length - 1];
+          const dt = (last.t - first.t) / 1000;
+          if (dt > 0.005) {
+            vx = (last.x - first.x) / dt;
+            vy = (last.y - first.y) / dt;
+          }
+        }
+
+        const { dw, dh, winW } = getDesktopBounds();
+        const projX = st.x + project(vx, 0.992);
+        const projY = st.y + project(vy, 0.992);
+        const finalX = Math.max(-24, Math.min(dw - winW + 24, projX));
+        const finalY = Math.max(8, Math.min(dh - 90, projY));
+
+        st.customPos = { x: finalX, y: finalY };
+        st.sx.animateTo(finalX, { velocity: vx, damping: 0.86, response: 0.36 });
+        st.sy.animateTo(finalY, { velocity: vy, damping: 0.86, response: 0.36 });
+      };
+
+      handle.addEventListener('pointerup', releaseWin);
+      handle.addEventListener('pointercancel', releaseWin);
+    }
+  });
+
+  // Gaussian-Magnifying macOS Glass Dock
+  if (dock) {
+    const dockItems = Array.from(dock.querySelectorAll('.dock-item'));
+    const canHover = window.matchMedia('(hover: hover)').matches;
+
+    if (canHover && !prefersReducedMotion) {
+      dock.addEventListener('pointermove', (e) => {
+        if (isMobileMode()) return;
+        dockItems.forEach((item) => {
+          const rect = item.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const dist = Math.abs(e.clientX - cx);
+          const mag = 1 + 0.4 * Math.exp(-(dist * dist) / (2 * 54 * 54));
+          const lift = (mag - 1) * -18;
+          item.style.transform = `translate3d(0, ${lift.toFixed(1)}px, 0) scale(${mag.toFixed(3)})`;
+        });
+      });
+
+      dock.addEventListener('pointerleave', () => {
+        dockItems.forEach((item) => {
+          item.style.transform = '';
+        });
+      });
+    }
+
+    dock.querySelectorAll('[data-dock-win]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.dockWin;
+        const st = winMap.get(id);
+        if (!st) return;
+
+        if (st.minimized) {
+          st.minimized = false;
+          st.el.classList.remove('is-minimized');
+        }
+        if (st.shaded) {
+          st.shaded = false;
+          st.el.classList.remove('is-shaded');
+        }
+
+        bringToFront(id);
+        applyLayout(false);
+      });
+    });
+  }
 }
 
 // ============================================================================
