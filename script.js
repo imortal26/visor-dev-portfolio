@@ -9,669 +9,1070 @@ const TG_CHAT_ID = 'YOUR_CHAT_ID';
 const TG_DIRECT_USERNAME = 'your_telegram';
 
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const isTouchDevice = () =>
-  window.matchMedia('(hover: none)').matches || window.innerWidth < 960;
-
-document.addEventListener('DOMContentLoaded', () => {
-  initHeroGaze();
-  initAmbientParticles();
-  initParticlePortals();
-  initTelegramModal();
-});
 
 // ============================================================================
-// 1. Персонаж в маске: интро + поворот головы за курсором
+// Apple Fluid Physics Primitives (WWDC Designing Fluid Interfaces)
 // ============================================================================
-function initHeroGaze() {
-  const scene = document.getElementById('scene');
-  const stage = document.getElementById('hero-stage');
-  const imgLeft = document.getElementById('hero-img-left');
-  const imgCenter = document.getElementById('hero-img-center');
-  const imgRight = document.getElementById('hero-img-right');
-  const vidLeftToCenter = document.getElementById('hero-vid-left-center');
-  const vidCenterToRight = document.getElementById('hero-vid-center-right');
-  const fallbackVisor = document.getElementById('hero-fallback-visor');
 
-  if (!scene || !stage || !imgLeft || !imgCenter || !imgRight) return;
+/**
+ * Exponential-decay momentum projection (Apple UIKit / Designing Fluid Interfaces).
+ */
+function project(velocityPxPerSec, decelerationRate = 0.995) {
+  return ((velocityPxPerSec / 1000) * decelerationRate) / (1 - decelerationRate);
+}
 
-  const stills = { left: imgLeft, center: imgCenter, right: imgRight };
-  let failedImages = 0;
-  Object.values(stills).forEach((img) => {
-    img.addEventListener('error', () => {
-      failedImages += 1;
-      img.style.display = 'none';
-      if (failedImages >= 3 && fallbackVisor) {
-        fallbackVisor.hidden = false;
-      }
-    });
-  });
+/**
+ * Progressive boundary resistance (rubber-banding).
+ */
+function rubberband(overshoot, dimension, constant = 0.55) {
+  const abs = Math.abs(overshoot);
+  if (abs === 0 || dimension <= 0) return 0;
+  return (overshoot * dimension * constant) / (dimension + constant * abs);
+}
 
-  let currentZone = 'center';
-  let introDone = false;
-  let isPlayingVideo = false;
-  let pendingZone = null;
-
-  const setActiveStill = (zone) => {
-    Object.entries(stills).forEach(([key, el]) => {
-      el.classList.toggle('is-active', key === zone);
-    });
-    currentZone = zone;
-  };
-
-  const stopAllVideos = () => {
-    [vidLeftToCenter, vidCenterToRight].forEach((vid) => {
-      if (!vid) return;
-      vid.classList.remove('is-active');
-      try {
-        vid.pause();
-      } catch (_) {}
-    });
-    isPlayingVideo = false;
-  };
-
-  const playTransitionVideo = (videoEl, targetZone, onDone) => {
-    if (!videoEl || prefersReducedMotion) {
-      setActiveStill(targetZone);
-      if (onDone) onDone();
-      return;
-    }
-
-    stopAllVideos();
-    isPlayingVideo = true;
-    setActiveStill(targetZone);
-
-    let finished = false;
-    const finish = () => {
-      if (finished) return;
-      finished = true;
-      videoEl.removeEventListener('ended', finish);
-      videoEl.removeEventListener('error', finish);
-      videoEl.classList.remove('is-active');
-      isPlayingVideo = false;
-      setActiveStill(targetZone);
-      if (onDone) onDone();
-    };
-
-    videoEl.addEventListener('ended', finish);
-    videoEl.addEventListener('error', finish);
-
-    try {
-      videoEl.currentTime = 0;
-      videoEl.classList.add('is-active');
-      const playPromise = videoEl.play();
-      if (playPromise && typeof playPromise.catch === 'function') {
-        playPromise.catch(() => finish());
-      }
-    } catch (_) {
-      finish();
-    }
-  };
-
-  const goToZone = (targetZone) => {
-    if (!introDone) return;
-    if (isTouchDevice()) {
-      setActiveStill('center');
-      return;
-    }
-    if (targetZone === currentZone && !isPlayingVideo) return;
-
-    if (isPlayingVideo) {
-      pendingZone = targetZone;
-      return;
-    }
-
-    const fromZone = currentZone;
-    const consumePending = () => {
-      if (pendingZone && pendingZone !== currentZone) {
-        const next = pendingZone;
-        pendingZone = null;
-        goToZone(next);
-      } else {
-        pendingZone = null;
-      }
-    };
-
-    if (fromZone === 'center' && targetZone === 'right') {
-      playTransitionVideo(vidCenterToRight, 'right', consumePending);
-    } else if (fromZone === 'left' && targetZone === 'center') {
-      playTransitionVideo(vidLeftToCenter, 'center', consumePending);
-    } else {
-      setActiveStill(targetZone);
-    }
-  };
-
-  if (prefersReducedMotion || !vidLeftToCenter) {
-    setActiveStill('center');
-    introDone = true;
-  } else {
-    setActiveStill('left');
-    playTransitionVideo(vidLeftToCenter, 'center', () => {
-      introDone = true;
-      if (pendingZone) {
-        const next = pendingZone;
-        pendingZone = null;
-        goToZone(next);
-      }
-    });
-
-    setTimeout(() => {
-      if (!introDone) {
-        stopAllVideos();
-        setActiveStill('center');
-        introDone = true;
-      }
-    }, 4500);
+/**
+ * Interruptible, velocity-preserving spring solver parameterized by
+ * Apple's designer-friendly (dampingRatio, responseSeconds).
+ */
+class Spring {
+  constructor({ value = 0, damping = 1.0, response = 0.36, onUpdate, onRest } = {}) {
+    this.value = value;
+    this.target = value;
+    this.velocity = 0;
+    this.damping = damping;
+    this.response = response;
+    this.onUpdate = onUpdate || (() => {});
+    this.onRest = onRest || null;
+    this._raf = null;
+    this._lastTime = 0;
   }
 
-  scene.addEventListener('mousemove', (e) => {
-    if (isTouchDevice()) return;
-    const rect = scene.getBoundingClientRect();
-    const ratioX = (e.clientX - rect.left) / Math.max(rect.width, 1);
-    let zone = 'center';
-    if (ratioX < 0.35) zone = 'left';
-    else if (ratioX > 0.65) zone = 'right';
+  setImmediate(val) {
+    this.stop();
+    this.value = val;
+    this.target = val;
+    this.velocity = 0;
+    this.onUpdate(val);
+  }
 
-    if (!introDone) {
-      pendingZone = zone;
-      return;
-    }
-    goToZone(zone);
-  });
-
-  scene.addEventListener('mouseleave', () => {
-    if (!isTouchDevice() && introDone) {
-      goToZone('center');
-    }
-  });
-}
-
-// ============================================================================
-// 2. Фоновые летающие частицы по всему экрану
-// ============================================================================
-function initAmbientParticles() {
-  const canvas = document.getElementById('ambient-particles-canvas');
-  const scene = document.getElementById('scene');
-  if (!canvas || !scene || prefersReducedMotion) return;
-
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-
-  let width = 0;
-  let height = 0;
-
-  const resize = () => {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    width = scene.clientWidth;
-    height = scene.clientHeight;
-    canvas.width = Math.floor(width * dpr);
-    canvas.height = Math.floor(height * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  };
-
-  resize();
-  window.addEventListener('resize', resize, { passive: true });
-
-  const particles = Array.from({ length: 34 }, () => ({
-    x: Math.random() * width,
-    y: Math.random() * height,
-    r: 1 + Math.random() * 1.9,
-    vy: -(0.16 + Math.random() * 0.34),
-    vx: (Math.random() - 0.5) * 0.24,
-    alpha: 0.2 + Math.random() * 0.45,
-    phase: Math.random() * Math.PI * 2,
-  }));
-
-  const loop = () => {
-    ctx.clearRect(0, 0, width, height);
-    for (let i = 0; i < particles.length; i++) {
-      const p = particles[i];
-      p.phase += 0.018;
-      p.x += p.vx + Math.sin(p.phase) * 0.14;
-      p.y += p.vy;
-
-      if (p.y < -12) {
-        p.y = height + 12;
-        p.x = Math.random() * width;
-      }
-      if (p.x < -12) p.x = width + 12;
-      if (p.x > width + 12) p.x = -12;
-
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(0, 229, 255, ${p.alpha})`;
-      ctx.shadowColor = 'rgba(0, 229, 255, 0.65)';
-      ctx.shadowBlur = 8;
-      ctx.fill();
-    }
-
-    requestAnimationFrame(loop);
-  };
-
-  loop();
-}
-
-// ============================================================================
-// 3. Интерактивные облака частиц -> проявление скринов сайтов при наведении
-// ============================================================================
-function initParticlePortals() {
-  const portals = document.querySelectorAll('.particle-portal');
-  if (!portals.length) return;
-
-  portals.forEach((portal) => {
-    const canvas = portal.querySelector('.portal-canvas');
-    if (!canvas) return;
-
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    let width = canvas.clientWidth || 360;
-    let height = canvas.clientHeight || 280;
-    let mode = 'idle'; // 'idle' | 'bursting' | 'revealed' | 'gathering'
-    let burstElapsed = 0;
-    let pointerX = -9999;
-    let pointerY = -9999;
-    let rafId = null;
-
-    const COUNT = 76;
-    const colors = ['#00E5FF', '#38BDF8'];
-
-    const makeHome = () => {
-      const padX = Math.max(24, width * 0.14);
-      const padY = Math.max(24, height * 0.14);
-      return {
-        x: padX + Math.random() * Math.max(width - padX * 2, 40),
-        y: padY + Math.random() * Math.max(height - padY * 2, 40),
-      };
-    };
-
-    const particles = Array.from({ length: COUNT }, () => {
-      const home = makeHome();
-      return {
-        x: home.x,
-        y: home.y,
-        prevX: home.x,
-        prevY: home.y,
-        homeX: home.x,
-        homeY: home.y,
-        vx: (Math.random() - 0.5) * 0.4,
-        vy: (Math.random() - 0.5) * 0.4,
-        size: 1.5 + Math.random() * 2.1,
-        color: colors[Math.floor(Math.random() * colors.length)],
-        alpha: 0.45 + Math.random() * 0.5,
-        phase: Math.random() * Math.PI * 2,
-        speed: 0.015 + Math.random() * 0.025,
-      };
-    });
-
-    const resizeCanvas = () => {
-      const rect = canvas.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      width = rect.width;
-      height = rect.height;
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      particles.forEach((p) => {
-        const home = makeHome();
-        p.homeX = home.x;
-        p.homeY = home.y;
-        if (mode === 'idle') {
-          p.x = p.homeX;
-          p.y = p.homeY;
-        }
-      });
-    };
-
-    resizeCanvas();
-    if ('ResizeObserver' in window) {
-      new ResizeObserver(() => resizeCanvas()).observe(portal);
-    }
-
-    const reveal = (originX, originY) => {
-      if (mode === 'revealed' || mode === 'bursting') return;
-      portal.classList.remove('is-leaving');
-      portal.classList.add('is-revealed');
-
-      if (prefersReducedMotion) {
-        mode = 'revealed';
-        ctx.clearRect(0, 0, width, height);
-        return;
-      }
-
-      const cx = typeof originX === 'number' ? originX : width * 0.5;
-      const cy = typeof originY === 'number' ? originY : height * 0.5;
-
-      particles.forEach((p) => {
-        const dx = p.x - cx;
-        const dy = p.y - cy;
-        const dist = Math.hypot(dx, dy) || 1;
-        const impulse = 5 + Math.random() * 8;
-        p.vx = (dx / dist) * impulse + (Math.random() - 0.5) * 2.4;
-        p.vy = (dy / dist) * impulse + (Math.random() - 0.5) * 2.4;
-        p.prevX = p.x;
-        p.prevY = p.y;
-      });
-
-      mode = 'bursting';
-      burstElapsed = 0;
-      startLoop();
-    };
-
-    const conceal = () => {
-      if (mode === 'idle' || mode === 'gathering') return;
-      portal.classList.add('is-leaving');
-      portal.classList.remove('is-revealed');
-
-      if (prefersReducedMotion) {
-        mode = 'idle';
-        portal.classList.remove('is-leaving');
-        return;
-      }
-
-      particles.forEach((p) => {
-        const edge = Math.floor(Math.random() * 4);
-        if (edge === 0) {
-          p.x = Math.random() * width;
-          p.y = -6;
-        } else if (edge === 1) {
-          p.x = width + 6;
-          p.y = Math.random() * height;
-        } else if (edge === 2) {
-          p.x = Math.random() * width;
-          p.y = height + 6;
-        } else {
-          p.x = -6;
-          p.y = Math.random() * height;
-        }
-        p.prevX = p.x;
-        p.prevY = p.y;
-        p.vx = 0;
-        p.vy = 0;
-      });
-
-      mode = 'gathering';
-      startLoop();
-    };
-
-    portal.addEventListener('mouseenter', (e) => {
-      if (isTouchDevice()) return;
-      const rect = canvas.getBoundingClientRect();
-      reveal(e.clientX - rect.left, e.clientY - rect.top);
-    });
-
-    portal.addEventListener('mousemove', (e) => {
-      if (isTouchDevice()) return;
-      const rect = canvas.getBoundingClientRect();
-      pointerX = e.clientX - rect.left;
-      pointerY = e.clientY - rect.top;
-    });
-
-    portal.addEventListener('mouseleave', () => {
-      pointerX = -9999;
-      pointerY = -9999;
-      if (!isTouchDevice()) conceal();
-    });
-
-    // На телефонах и планшетах — раскрытие/скрытие по тапу
-    portal.addEventListener('click', (e) => {
-      if (!isTouchDevice()) return;
-      const rect = canvas.getBoundingClientRect();
-      if (portal.classList.contains('is-revealed')) {
-        conceal();
-      } else {
-        reveal(e.clientX - rect.left, e.clientY - rect.top);
-      }
-    });
-
-    portal.addEventListener('focusin', () => {
-      if (!isTouchDevice()) reveal(null, null);
-    });
-
-    portal.addEventListener('focusout', (e) => {
-      if (!isTouchDevice() && !portal.contains(e.relatedTarget)) {
-        conceal();
-      }
-    });
-
-    let lastTime = performance.now();
-
-    const step = (now) => {
-      const dt = Math.min((now - lastTime) / 1000, 0.05);
-      lastTime = now;
-
-      if (mode === 'revealed') {
-        ctx.clearRect(0, 0, width, height);
-        rafId = null;
-        return;
-      }
-
-      ctx.clearRect(0, 0, width, height);
-
-      if (mode === 'bursting') {
-        burstElapsed += dt;
-        const fade = Math.max(0, 1 - burstElapsed / 0.42);
-
-        for (let i = 0; i < particles.length; i++) {
-          const p = particles[i];
-          p.prevX = p.x;
-          p.prevY = p.y;
-          p.x += p.vx;
-          p.y += p.vy;
-          p.vx *= 0.95;
-          p.vy *= 0.95;
-
-          ctx.save();
-          ctx.globalAlpha = p.alpha * fade;
-          ctx.strokeStyle = p.color;
-          ctx.lineWidth = p.size * 0.8;
-          ctx.shadowColor = '#00E5FF';
-          ctx.shadowBlur = 10;
-          ctx.beginPath();
-          ctx.moveTo(p.prevX, p.prevY);
-          ctx.lineTo(p.x, p.y);
-          ctx.stroke();
-
-          ctx.fillStyle = p.color;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.size * 0.7, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        }
-
-        if (burstElapsed >= 0.42) {
-          mode = 'revealed';
-          ctx.clearRect(0, 0, width, height);
-          rafId = null;
-          return;
-        }
-      } else if (mode === 'gathering') {
-        let settled = 0;
-        for (let i = 0; i < particles.length; i++) {
-          const p = particles[i];
-          p.x += (p.homeX - p.x) * 0.14;
-          p.y += (p.homeY - p.y) * 0.14;
-          if (Math.hypot(p.homeX - p.x, p.homeY - p.y) < 3) settled += 1;
-
-          ctx.save();
-          ctx.globalAlpha = p.alpha;
-          ctx.fillStyle = p.color;
-          ctx.shadowColor = '#00E5FF';
-          ctx.shadowBlur = 10;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        }
-
-        if (settled >= particles.length * 0.85) {
-          mode = 'idle';
-          portal.classList.remove('is-leaving');
-        }
-      } else {
-        for (let i = 0; i < particles.length; i++) {
-          const p = particles[i];
-          p.phase += p.speed;
-          const targetX = p.homeX + Math.cos(p.phase) * 10;
-          const targetY = p.homeY + Math.sin(p.phase * 1.15) * 10;
-
-          p.vx += (targetX - p.x) * 0.025;
-          p.vy += (targetY - p.y) * 0.025;
-
-          const mdx = pointerX - p.x;
-          const mdy = pointerY - p.y;
-          const mDist = Math.hypot(mdx, mdy);
-          if (mDist < 120 && mDist > 1) {
-            const pull = ((120 - mDist) / 120) * 0.65;
-            p.vx += (mdx / mDist) * pull;
-            p.vy += (mdy / mDist) * pull;
-          }
-
-          p.vx *= 0.88;
-          p.vy *= 0.88;
-          p.x += p.vx;
-          p.y += p.vy;
-
-          const twinkle = 0.68 + Math.sin(p.phase * 2) * 0.32;
-          ctx.save();
-          ctx.globalAlpha = p.alpha * twinkle;
-          ctx.fillStyle = p.color;
-          ctx.shadowColor = '#00E5FF';
-          ctx.shadowBlur = 10;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        }
-      }
-
-      rafId = requestAnimationFrame(step);
-    };
-
-    const startLoop = () => {
-      if (!rafId) {
-        lastTime = performance.now();
-        rafId = requestAnimationFrame(step);
-      }
-    };
+  animateTo(target, { velocity = null, damping = null, response = null, onRest = null } = {}) {
+    this.target = target;
+    if (velocity !== null) this.velocity = velocity;
+    if (damping !== null) this.damping = damping;
+    if (response !== null) this.response = response;
+    if (onRest !== null) this.onRest = onRest;
 
     if (prefersReducedMotion) {
-      step(performance.now());
-      cancelAnimationFrame(rafId);
-      rafId = null;
-    } else {
-      startLoop();
+      this.setImmediate(target);
+      if (this.onRest) {
+        const cb = this.onRest;
+        this.onRest = null;
+        cb();
+      }
+      return;
     }
+
+    if (!this._raf) {
+      this._lastTime = performance.now();
+      this._raf = requestAnimationFrame((t) => this._tick(t));
+    }
+  }
+
+  stop() {
+    if (this._raf) {
+      cancelAnimationFrame(this._raf);
+      this._raf = null;
+    }
+  }
+
+  _tick(now) {
+    const dt = Math.min((now - this._lastTime) / 1000, 0.04);
+    this._lastTime = now;
+
+    // Convert Apple (dampingRatio, response) to physical stiffness & damping
+    const omega = (2 * Math.PI) / Math.max(this.response, 0.08);
+    const stiffness = omega * omega;
+    const dampingCoeff = 2 * this.damping * omega;
+
+    // Sub-step integration for numerical stability across refresh rates
+    const subSteps = 2;
+    const h = dt / subSteps;
+    for (let i = 0; i < subSteps; i++) {
+      const displacement = this.value - this.target;
+      const accel = -stiffness * displacement - dampingCoeff * this.velocity;
+      this.velocity += accel * h;
+      this.value += this.velocity * h;
+    }
+
+    const isSettled =
+      Math.abs(this.value - this.target) < 0.25 && Math.abs(this.velocity) < 1.5;
+
+    if (isSettled) {
+      this.value = this.target;
+      this.velocity = 0;
+      this._raf = null;
+      this.onUpdate(this.value);
+      if (this.onRest) {
+        const cb = this.onRest;
+        this.onRest = null;
+        cb();
+      }
+      return;
+    }
+
+    this.onUpdate(this.value);
+    this._raf = requestAnimationFrame((t) => this._tick(t));
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  initDirectTelegramLinks();
+  initSegmentedControls();
+  initHeroTelegramSimulator();
+  initFluidWorkDeck();
+  const sheets = initAllSheets();
+  initCaseDetails(sheets);
+  initContactForm(sheets);
+});
+
+function initDirectTelegramLinks() {
+  const cleanUser = (TG_DIRECT_USERNAME || '').replace(/^@/, '');
+  if (!cleanUser) return;
+  ['footer-tg-direct', 'sheet-tg-direct'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.href = `https://t.me/${cleanUser}`;
   });
 }
 
 // ============================================================================
-// 4. Модальное окно и отправка заявки в Telegram
+// 1. Spring-Sliding Segmented Controls
 // ============================================================================
-function initTelegramModal() {
-  const modal = document.getElementById('tg-modal');
-  const openBtn = document.getElementById('open-tg-modal-btn');
-  const closeBtn = document.getElementById('close-tg-modal-btn');
-  const doneBtn = document.getElementById('done-tg-modal-btn');
-  const formView = document.getElementById('tg-modal-form-view');
-  const successView = document.getElementById('tg-modal-success-view');
-  const form = document.getElementById('lead-form');
-  const nameInput = document.getElementById('lead-name');
-  const contactInput = document.getElementById('lead-contact');
-  const taskInput = document.getElementById('lead-task');
-  const errorBox = document.getElementById('form-error');
-  const submitBtn = document.getElementById('lead-submit-btn');
-  const directLink = document.getElementById('direct-tg-link');
+function initSegmentedControls() {
+  const controls = document.querySelectorAll('.segmented-control');
+  controls.forEach((ctrl) => {
+    const indicator = ctrl.querySelector('.segmented-indicator');
+    const buttons = Array.from(ctrl.querySelectorAll('.segmented-btn'));
+    if (!indicator || !buttons.length) return;
 
-  if (directLink && TG_DIRECT_USERNAME) {
-    directLink.href = `https://t.me/${TG_DIRECT_USERNAME.replace(/^@/, '')}`;
+    let currentX = 0;
+    let currentW = 0;
+
+    const springX = new Spring({
+      damping: 1.0,
+      response: 0.3,
+      onUpdate: (x) => {
+        currentX = x;
+        indicator.style.transform = `translate3d(${x}px, 0, 0)`;
+      },
+    });
+
+    const springW = new Spring({
+      damping: 1.0,
+      response: 0.3,
+      onUpdate: (w) => {
+        currentW = w;
+        indicator.style.width = `${w}px`;
+      },
+    });
+
+    const moveToButton = (btn, immediate = false) => {
+      const x = btn.offsetLeft - 3;
+      const w = btn.offsetWidth;
+      if (immediate) {
+        springX.setImmediate(x);
+        springW.setImmediate(w);
+      } else {
+        springX.animateTo(x);
+        springW.animateTo(w);
+      }
+    };
+
+    const initialActive = ctrl.querySelector('.segmented-btn.is-active') || buttons[0];
+    requestAnimationFrame(() => moveToButton(initialActive, true));
+
+    if ('ResizeObserver' in window) {
+      new ResizeObserver(() => {
+        const active = ctrl.querySelector('.segmented-btn.is-active') || buttons[0];
+        moveToButton(active, true);
+      }).observe(ctrl);
+    }
+
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        buttons.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('is-active', active);
+          if (b.hasAttribute('aria-selected')) b.setAttribute('aria-selected', String(active));
+          if (b.hasAttribute('aria-checked')) b.setAttribute('aria-checked', String(active));
+        });
+        moveToButton(btn, false);
+      });
+    });
+
+    ctrl._syncIndicator = () => {
+      const active = ctrl.querySelector('.segmented-btn.is-active') || buttons[0];
+      moveToButton(active, false);
+    };
+  });
+}
+
+// ============================================================================
+// 2. Hero iPhone Simulator + Swipeable Spring iOS Notification Banner
+// ============================================================================
+function initHeroTelegramSimulator() {
+  const clockEl = document.getElementById('ios-clock');
+  const nicheBtns = document.querySelectorAll('[data-segmented="niche"] .segmented-btn');
+  const sendBtn = document.getElementById('send-test-lead-btn');
+  const feedEl = document.getElementById('tg-feed');
+  const statusEl = document.getElementById('tg-app-status');
+  const banner = document.getElementById('ios-banner');
+  const bannerBody = document.getElementById('ios-banner-body');
+
+  if (clockEl) {
+    const updateClock = () => {
+      const now = new Date();
+      clockEl.textContent = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    };
+    updateClock();
+    setInterval(updateClock, 30000);
   }
 
-  if (!modal || !openBtn || !form) return;
+  const scenarios = {
+    construction: {
+      niche: 'Строительство (Каркасный дом)',
+      service: 'Квиз: свайный фундамент, 110 м² (3 120 000 ₽)',
+      client: 'Дмитрий, +7 (921) 440-18-90',
+      link: 't.me/+79214401890',
+      bannerText: 'Новая заявка: Дом 110 м² (3 120 000 ₽)',
+    },
+    food: {
+      niche: 'Доставка еды (МЯСО и БУЛКА)',
+      service: '2× Double Smash + Комбо, скидка 20% (1 160 ₽)',
+      client: 'Мария, +7 (916) 780-22-14',
+      link: 't.me/+79167802214',
+      bannerText: 'Новый заказ: 1 160 ₽ (скидка 20%)',
+    },
+    auto: {
+      niche: 'Автодетейлинг (Кроссовер)',
+      service: 'Полировка + 2 слоя керамики (39 000 ₽)',
+      client: 'Александр, +7 (999) 123-45-67',
+      link: 't.me/+79991234567',
+      bannerText: 'Новая заявка: Полировка + керамика (39 000 ₽)',
+    },
+  };
 
-  const openModal = () => {
-    if (formView) formView.hidden = false;
-    if (successView) successView.hidden = true;
-    if (errorBox) errorBox.hidden = true;
-    modal.hidden = false;
+  let activeNiche = 'auto';
+  nicheBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeNiche = btn.dataset.niche || 'auto';
+    });
+  });
+
+  // Swipeable Spring Notification Banner
+  let bannerTimer = null;
+  let bannerY = -130;
+  let bannerVisible = false;
+
+  const bannerSpring = new Spring({
+    value: -130,
+    damping: 0.85,
+    response: 0.36,
+    onUpdate: (y) => {
+      bannerY = y;
+      if (!banner) return;
+      const progress = Math.max(0, Math.min(1, (y + 130) / 130));
+      banner.style.transform = `translate3d(0, ${y}px, 0)`;
+      banner.style.opacity = String(progress);
+    },
+  });
+
+  const hideBanner = (velocity = 0) => {
+    if (!banner) return;
+    clearTimeout(bannerTimer);
+    bannerVisible = false;
+    banner.classList.remove('is-visible');
+    bannerSpring.animateTo(-130, { velocity, damping: 1.0, response: 0.28 });
+  };
+
+  const showBanner = (text) => {
+    if (!banner) return;
+    if (bannerBody) bannerBody.textContent = text;
+    clearTimeout(bannerTimer);
+    bannerVisible = true;
+    banner.classList.add('is-visible');
+    bannerSpring.animateTo(0, { damping: 0.85, response: 0.36 });
+    bannerTimer = setTimeout(() => hideBanner(0), 3200);
+  };
+
+  if (banner) {
+    let dragging = false;
+    let startPointerY = 0;
+    let startBannerY = 0;
+    let history = [];
+
+    banner.addEventListener('pointerdown', (e) => {
+      if (!bannerVisible) return;
+      dragging = true;
+      clearTimeout(bannerTimer);
+      bannerSpring.stop();
+      banner.setPointerCapture(e.pointerId);
+      startPointerY = e.clientY;
+      startBannerY = bannerY;
+      history = [{ y: bannerY, t: performance.now() }];
+    });
+
+    banner.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dy = e.clientY - startPointerY;
+      let nextY = startBannerY + dy;
+      // Rubber-band downward; track 1:1 upward
+      if (nextY > 0) {
+        nextY = rubberband(nextY, 80);
+      }
+      bannerSpring.setImmediate(nextY);
+      const now = performance.now();
+      history.push({ y: nextY, t: now });
+      history = history.filter((p) => now - p.t <= 90);
+    });
+
+    const releaseBanner = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      try {
+        banner.releasePointerCapture(e.pointerId);
+      } catch (_) {}
+
+      let vel = 0;
+      if (history.length >= 2) {
+        const first = history[0];
+        const last = history[history.length - 1];
+        const dt = (last.t - first.t) / 1000;
+        if (dt > 0.005) vel = (last.y - first.y) / dt;
+      }
+
+      const projected = bannerY + project(vel, 0.99);
+      if (projected < -36) {
+        hideBanner(vel);
+      } else {
+        bannerSpring.animateTo(0, { velocity: vel, damping: 0.86, response: 0.34 });
+        bannerTimer = setTimeout(() => hideBanner(0), 2600);
+      }
+    };
+
+    banner.addEventListener('pointerup', releaseBanner);
+    banner.addEventListener('pointercancel', releaseBanner);
+  }
+
+  if (sendBtn && feedEl) {
+    sendBtn.addEventListener('click', () => {
+      const data = scenarios[activeNiche] || scenarios.auto;
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+      if (statusEl) statusEl.textContent = 'доставлено сейчас';
+
+      const bubble = document.createElement('div');
+      bubble.className = 'tg-bubble tg-bubble-lead is-fresh';
+      bubble.innerHTML = `
+        <div class="tg-lead-head">Новая заявка с сайта</div>
+        <div><strong>Ниша:</strong> ${escapeHtml(data.niche)}</div>
+        <div><strong>Услуга:</strong> ${escapeHtml(data.service)}</div>
+        <div><strong>Клиент:</strong> ${escapeHtml(data.client)}</div>
+        <div><strong>Ответ:</strong> <span class="tg-link-text">${escapeHtml(data.link)}</span></div>
+        <span class="tg-time">${timeStr}</span>
+      `;
+
+      feedEl.appendChild(bubble);
+      feedEl.scrollTo({ top: feedEl.scrollHeight, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+      showBanner(data.bannerText);
+    });
+  }
+}
+
+// ============================================================================
+// 3. Interactive Fluid Work Deck (1:1 Pointer Drag + Momentum + Rubber-banding)
+// ============================================================================
+function initFluidWorkDeck() {
+  const viewport = document.getElementById('deck-viewport');
+  const track = document.getElementById('deck-track');
+  const dotsWrap = document.getElementById('deck-dots');
+  const prevBtn = document.getElementById('deck-prev-btn');
+  const nextBtn = document.getElementById('deck-next-btn');
+  const filterBtns = document.querySelectorAll('[data-segmented="category"] .segmented-btn');
+
+  if (!viewport || !track) return;
+
+  const allCards = Array.from(track.querySelectorAll('.work-card'));
+  let visibleCards = allCards.slice();
+  let snapPoints = [0];
+  let currentIndex = 0;
+  let currentX = 0;
+
+  const spring = new Spring({
+    value: 0,
+    damping: 0.88,
+    response: 0.4,
+    onUpdate: (x) => {
+      currentX = x;
+      track.style.transform = `translate3d(${x}px, 0, 0)`;
+    },
+  });
+
+  const computeSnaps = () => {
+    const vpWidth = viewport.clientWidth;
+    const maxScroll = Math.max(0, track.scrollWidth - vpWidth);
+    const padLeft = parseFloat(getComputedStyle(track).paddingLeft) || 24;
+
+    if (!visibleCards.length) {
+      snapPoints = [0];
+      return;
+    }
+
+    snapPoints = visibleCards.map((card) => {
+      const target = -(card.offsetLeft - padLeft);
+      return Math.max(-maxScroll, Math.min(0, target));
+    });
+
+    // Ensure unique trailing snaps don't get stuck if multiple cards fit at end
+    currentIndex = Math.min(currentIndex, snapPoints.length - 1);
+  };
+
+  const updateControls = () => {
+    if (prevBtn) prevBtn.disabled = currentIndex <= 0;
+    if (nextBtn) nextBtn.disabled = currentIndex >= snapPoints.length - 1;
+
+    if (dotsWrap) {
+      const dots = dotsWrap.querySelectorAll('.deck-dot');
+      dots.forEach((dot, idx) => {
+        dot.classList.toggle('is-active', idx === currentIndex);
+        dot.setAttribute('aria-current', idx === currentIndex ? 'true' : 'false');
+      });
+    }
+  };
+
+  const renderDots = () => {
+    if (!dotsWrap) return;
+    dotsWrap.innerHTML = '';
+    visibleCards.forEach((card, idx) => {
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      dot.className = 'deck-dot';
+      const title = card.querySelector('.work-title')?.textContent || `Проект ${idx + 1}`;
+      dot.setAttribute('aria-label', `Показать: ${title}`);
+      dot.addEventListener('click', () => snapToIndex(idx, 0));
+      dotsWrap.appendChild(dot);
+    });
+    updateControls();
+  };
+
+  const snapToIndex = (index, releaseVelocity = 0, immediate = false) => {
+    const clamped = Math.max(0, Math.min(snapPoints.length - 1, index));
+    currentIndex = clamped;
+    const targetX = snapPoints[clamped] || 0;
+    updateControls();
+    if (immediate) {
+      spring.setImmediate(targetX);
+    } else {
+      spring.animateTo(targetX, {
+        velocity: releaseVelocity,
+        damping: Math.abs(releaseVelocity) > 120 ? 0.84 : 1.0,
+        response: 0.4,
+      });
+    }
+  };
+
+  const refreshLayout = (resetIndex = false) => {
+    computeSnaps();
+    if (resetIndex) currentIndex = 0;
+    renderDots();
+    snapToIndex(currentIndex, 0, true);
+  };
+
+  requestAnimationFrame(() => refreshLayout(true));
+
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(() => {
+      computeSnaps();
+      snapToIndex(currentIndex, 0, true);
+    }).observe(viewport);
+  }
+
+  // Category filter buttons
+  filterBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const filter = btn.dataset.filter || 'all';
+      allCards.forEach((card) => {
+        const match = filter === 'all' || card.dataset.category === filter;
+        card.classList.toggle('is-filtered-out', !match);
+      });
+      visibleCards = allCards.filter((c) => !c.classList.contains('is-filtered-out'));
+      requestAnimationFrame(() => refreshLayout(true));
+    });
+  });
+
+  if (prevBtn) prevBtn.addEventListener('click', () => snapToIndex(currentIndex - 1));
+  if (nextBtn) nextBtn.addEventListener('click', () => snapToIndex(currentIndex + 1));
+
+  // 1:1 Pointer Drag + Momentum Projection + Rubber-Banding
+  let pointerActive = false;
+  let isDragging = false;
+  let pointerId = null;
+  let startX = 0;
+  let startY = 0;
+  let startTrackX = 0;
+  let history = [];
+  let suppressNextClick = false;
+
+  viewport.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    // Let buttons inside cards respond immediately if tapped cleanly without drag
+    pointerActive = true;
+    isDragging = false;
+    pointerId = e.pointerId;
+    startX = e.clientX;
+    startY = e.clientY;
+    startTrackX = currentX; // Grab from live on-screen position (interruptible!)
+    history = [{ x: currentX, t: performance.now() }];
+  });
+
+  viewport.addEventListener('pointermove', (e) => {
+    if (!pointerActive || e.pointerId !== pointerId) return;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+
+    if (!isDragging) {
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      if (Math.abs(dy) > Math.abs(dx)) {
+        // User is scrolling vertically; release drag attempt
+        pointerActive = false;
+        return;
+      }
+      isDragging = true;
+      suppressNextClick = true;
+      spring.stop();
+      viewport.classList.add('is-dragging');
+      try {
+        viewport.setPointerCapture(pointerId);
+      } catch (_) {}
+    }
+
+    const minX = snapPoints[snapPoints.length - 1] || 0;
+    const maxX = 0;
+    let rawX = startTrackX + dx;
+    const vpDim = Math.max(viewport.clientWidth, 320);
+
+    if (rawX > maxX) {
+      rawX = maxX + rubberband(rawX - maxX, vpDim);
+    } else if (rawX < minX) {
+      rawX = minX + rubberband(rawX - minX, vpDim);
+    }
+
+    spring.setImmediate(rawX);
+
+    const now = performance.now();
+    history.push({ x: rawX, t: now });
+    history = history.filter((p) => now - p.t <= 100);
+  });
+
+  const endDrag = (e) => {
+    if (!pointerActive || e.pointerId !== pointerId) return;
+    pointerActive = false;
+
+    if (!isDragging) return;
+    isDragging = false;
+    viewport.classList.remove('is-dragging');
+    try {
+      viewport.releasePointerCapture(pointerId);
+    } catch (_) {}
+
+    let releaseVel = 0;
+    if (history.length >= 2) {
+      const first = history[0];
+      const last = history[history.length - 1];
+      const dt = (last.t - first.t) / 1000;
+      if (dt > 0.005) {
+        releaseVel = (last.x - first.x) / dt;
+      }
+    }
+
+    const projectedX = currentX + project(releaseVel, 0.995);
+    let bestIdx = 0;
+    let bestDist = Infinity;
+    snapPoints.forEach((pt, idx) => {
+      const d = Math.abs(projectedX - pt);
+      if (d < bestDist) {
+        bestDist = d;
+        bestIdx = idx;
+      }
+    });
+
+    snapToIndex(bestIdx, releaseVel);
     setTimeout(() => {
-      if (nameInput) nameInput.focus();
+      suppressNextClick = false;
     }, 60);
   };
 
-  const closeModal = () => {
-    modal.hidden = true;
-  };
+  viewport.addEventListener('pointerup', endDrag);
+  viewport.addEventListener('pointercancel', endDrag);
 
-  openBtn.addEventListener('click', openModal);
-  if (closeBtn) closeBtn.addEventListener('click', closeModal);
-  if (doneBtn) doneBtn.addEventListener('click', closeModal);
+  viewport.addEventListener(
+    'click',
+    (e) => {
+      if (suppressNextClick) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    },
+    true
+  );
+}
 
-  modal.addEventListener('click', (e) => {
-    if (e.target === modal) closeModal();
+// ============================================================================
+// 4. Draggable Apple iOS Sheets (with Page Canvas Push-Back & Velocity Dismiss)
+// ============================================================================
+function initAllSheets() {
+  const pageCanvas = document.getElementById('page-canvas');
+  const controllers = {};
+
+  ['contact-sheet', 'case-sheet'].forEach((id) => {
+    const overlay = document.getElementById(id);
+    if (!overlay) return;
+    controllers[id] = createSheetController(overlay, pageCanvas, controllers);
+  });
+
+  document.querySelectorAll('[data-sheet-close]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetId = btn.dataset.sheetClose;
+      if (controllers[targetId]) controllers[targetId].close();
+    });
   });
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !modal.hidden) closeModal();
+    if (e.key === 'Escape') {
+      Object.values(controllers).forEach((ctrl) => {
+        if (ctrl.isOpen()) ctrl.close();
+      });
+    }
   });
 
-  const showError = (msg) => {
-    if (!errorBox) return;
-    errorBox.textContent = msg;
-    errorBox.hidden = false;
+  return controllers;
+}
+
+function createSheetController(overlay, pageCanvas, allControllers) {
+  const backdrop = overlay.querySelector('.sheet-backdrop');
+  const surface = overlay.querySelector('[data-sheet-surface]');
+  const handle = overlay.querySelector('[data-sheet-handle]');
+  let isOpenState = false;
+  let currentY = window.innerHeight;
+
+  const updateVisuals = (y) => {
+    currentY = y;
+    const height = Math.max(surface ? surface.offsetHeight : 480, 260);
+    if (surface) {
+      surface.style.transform = `translate3d(0, ${y}px, 0)`;
+    }
+    if (backdrop) {
+      const progress = Math.max(0, Math.min(1, 1 - y / height));
+      backdrop.style.opacity = String(progress);
+    }
   };
 
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (errorBox) errorBox.hidden = true;
+  const spring = new Spring({
+    value: window.innerHeight,
+    damping: 1.0,
+    response: 0.34,
+    onUpdate: updateVisuals,
+  });
 
-    const name = nameInput ? nameInput.value.trim() : '';
-    const contact = contactInput ? contactInput.value.trim() : '';
-    const task = taskInput ? taskInput.value.trim() : '';
+  const syncCanvasPushBack = () => {
+    if (!pageCanvas) return;
+    const anyOpen = Object.values(allControllers).some((c) => c.isOpen());
+    pageCanvas.classList.toggle('is-sheet-open', anyOpen);
+  };
 
-    if (name.length < 2) {
-      showError('Укажите, пожалуйста, ваше имя.');
-      if (nameInput) nameInput.focus();
-      return;
+  const open = () => {
+    if (isOpenState) return;
+    isOpenState = true;
+    overlay.hidden = false;
+    const startOffset = Math.max(surface ? surface.offsetHeight + 40 : 560, 420);
+    spring.setImmediate(startOffset);
+    syncCanvasPushBack();
+    requestAnimationFrame(() => {
+      spring.animateTo(0, { damping: 1.0, response: 0.34, onRest: null });
+    });
+  };
+
+  const close = (velocity = 0) => {
+    if (!isOpenState) return;
+    isOpenState = false;
+    syncCanvasPushBack();
+    const exitY = Math.max((surface ? surface.offsetHeight : 540) + 60, 440);
+    spring.animateTo(exitY, {
+      velocity,
+      damping: 1.0,
+      response: 0.28,
+      onRest: () => {
+        if (!isOpenState) overlay.hidden = true;
+      },
+    });
+  };
+
+  // Drag-to-dismiss on the top grabber zone
+  if (handle && surface) {
+    let dragging = false;
+    let startPointerY = 0;
+    let startSheetY = 0;
+    let history = [];
+
+    handle.addEventListener('pointerdown', (e) => {
+      if (!isOpenState) return;
+      dragging = true;
+      spring.stop();
+      handle.setPointerCapture(e.pointerId);
+      startPointerY = e.clientY;
+      startSheetY = currentY;
+      history = [{ y: currentY, t: performance.now() }];
+    });
+
+    handle.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dy = e.clientY - startPointerY;
+      let nextY = startSheetY + dy;
+      if (nextY < 0) {
+        nextY = rubberband(nextY, 220);
+      }
+      spring.setImmediate(nextY);
+      const now = performance.now();
+      history.push({ y: nextY, t: now });
+      history = history.filter((p) => now - p.t <= 100);
+    });
+
+    const releaseHandle = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      try {
+        handle.releasePointerCapture(e.pointerId);
+      } catch (_) {}
+
+      let vel = 0;
+      if (history.length >= 2) {
+        const first = history[0];
+        const last = history[history.length - 1];
+        const dt = (last.t - first.t) / 1000;
+        if (dt > 0.005) vel = (last.y - first.y) / dt;
+      }
+
+      const projected = currentY + project(vel, 0.99);
+      const threshold = Math.min(180, (surface.offsetHeight || 460) * 0.34);
+      if (projected > threshold) {
+        close(vel);
+      } else {
+        spring.animateTo(0, { velocity: vel, damping: 0.88, response: 0.34 });
+      }
+    };
+
+    handle.addEventListener('pointerup', releaseHandle);
+    handle.addEventListener('pointercancel', releaseHandle);
+  }
+
+  return {
+    open,
+    close,
+    isOpen: () => isOpenState,
+  };
+}
+
+// ============================================================================
+// 5. Case Breakdown Sheet Details & Pre-Fill Handoff
+// ============================================================================
+function initCaseDetails(sheets) {
+  const caseData = {
+    sever: {
+      niche: 'Строительство каркасных домов',
+      title: 'СеверСтрой',
+      summary: 'Сайт с квиз-калькулятором, каталогом проектов и передачей сметы в рабочий Telegram-чат бригады.',
+      features: [
+        'Пошаговый квиз на 4 шага: площадь, этажность, тип фундамента и сроки.',
+        'Каталог готовых комплектаций (бани от 890 000 ₽, дома от 2 150 000 ₽ до 4 650 000 ₽).',
+        'Автоматическая отправка всех ответов квиза и контакта клиента в Telegram за 1 секунду.',
+      ],
+      tags: ['Лендинг + квиз', 'Telegram Bot API', 'Адаптив 360px+'],
+      format: 'Сайт с квизом, калькулятором или корзиной',
+    },
+    burger: {
+      niche: 'Стритфуд и доставка еды',
+      title: 'МЯСО & БУЛКА',
+      summary: 'Прямая онлайн-витрина доставки с корзиной, скидкой 20% на первый заказ и мгновенным чеком на кассу.',
+      features: [
+        'Интерактивное меню с категориями: бургеры, комбо-боксы на компанию, закуски.',
+        'Корзина с автоматическим пересчетом скидки 20% без комиссий агрегаторов.',
+        'Генерация структурированного чека заказа и отправка в Telegram-канал кассы.',
+      ],
+      tags: ['Мини-корзина', 'Расчет скидки', 'Telegram-чек'],
+      format: 'Сайт с квизом, калькулятором или корзиной',
+    },
+    detailing: {
+      niche: 'Студия автодетейлинга',
+      title: 'PRIME DETAILING',
+      summary: 'Интерактивный калькулятор стоимости по классу авто, сравнение «До / После» и быстрый ответ в Telegram.',
+      features: [
+        'Переключение класса кузова (Седан, Кроссовер, Внедорожник) с мгновенным пересчетом прайса.',
+        'Сравнение полировки и нанесения двух слоев керамики.',
+        'Передача заявки мастеру-приемщику с прямой ссылкой t.me/+7... для ответа в 1 клик.',
+      ],
+      tags: ['Калькулятор цен', 'Сравнение До/После', 'Ответ в 1 клик'],
+      format: 'Сайт с квизом, калькулятором или корзиной',
+    },
+    parser: {
+      niche: 'Автоматизация на Python',
+      title: 'LeadParser и TG Monitor',
+      summary: 'Парсер локального бизнеса с карт и бот-агрегатор целевых заказов в реальном времени.',
+      features: [
+        'Python-скрипт для сбора контактов, сайтов и рейтингов компаний по выбранным городам и нишам.',
+        'Экспорт очищенной базы потенциальных клиентов в Excel / CSV.',
+        'Telegram-бот с фильтрацией и моментальным перехватом целевых заявок.',
+      ],
+      tags: ['Python', 'Парсинг карт', 'Telegram Bot API'],
+      format: 'Парсинг и Telegram-боты на Python',
+    },
+  };
+
+  const nicheEl = document.getElementById('case-sheet-niche');
+  const titleEl = document.getElementById('case-sheet-title');
+  const summaryEl = document.getElementById('case-sheet-summary');
+  const featuresEl = document.getElementById('case-sheet-features');
+  const tagsEl = document.getElementById('case-sheet-tags');
+  const orderBtn = document.getElementById('case-sheet-order-btn');
+
+  let activeCase = null;
+
+  document.querySelectorAll('.js-open-case').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const data = caseData[btn.dataset.case];
+      if (!data) return;
+      activeCase = data;
+
+      if (nicheEl) nicheEl.textContent = data.niche;
+      if (titleEl) titleEl.textContent = data.title;
+      if (summaryEl) summaryEl.textContent = data.summary;
+
+      if (featuresEl) {
+        featuresEl.innerHTML = '';
+        data.features.forEach((item) => {
+          const li = document.createElement('li');
+          li.textContent = item;
+          featuresEl.appendChild(li);
+        });
+      }
+
+      if (tagsEl) {
+        tagsEl.innerHTML = '';
+        data.tags.forEach((tag) => {
+          const span = document.createElement('span');
+          span.className = 'case-sheet-tag';
+          span.textContent = tag;
+          tagsEl.appendChild(span);
+        });
+      }
+
+      if (sheets['case-sheet']) sheets['case-sheet'].open();
+    });
+  });
+
+  if (orderBtn) {
+    orderBtn.addEventListener('click', () => {
+      if (sheets['case-sheet']) sheets['case-sheet'].close();
+      if (activeCase && typeof window._openContactWith === 'function') {
+        setTimeout(() => {
+          window._openContactWith(activeCase.format, activeCase.title);
+        }, 160);
+      }
+    });
+  }
+}
+
+// ============================================================================
+// 6. Contact Sheet, Inline Validation & Telegram Bot API Submission
+// ============================================================================
+function initContactForm(sheets) {
+  const contactSheet = sheets['contact-sheet'];
+  const formView = document.getElementById('contact-form-view');
+  const successView = document.getElementById('contact-success-view');
+  const form = document.getElementById('lead-form');
+  const nameInput = document.getElementById('lead-name');
+  const contactInput = document.getElementById('lead-contact');
+  const formatSelect = document.getElementById('lead-format');
+  const errName = document.getElementById('err-name');
+  const errContact = document.getElementById('err-contact');
+  const submitError = document.getElementById('form-submit-error');
+  const submitBtn = document.getElementById('lead-submit-btn');
+  const refChip = document.getElementById('reference-chip');
+  const refChipName = document.getElementById('reference-chip-name');
+  const clearRefBtn = document.getElementById('clear-reference-btn');
+
+  const setFieldError = (input, errEl, message) => {
+    if (!input || !errEl) return;
+    if (message) {
+      input.classList.add('has-error');
+      errEl.textContent = message;
+      errEl.hidden = false;
+    } else {
+      input.classList.remove('has-error');
+      errEl.textContent = '';
+      errEl.hidden = true;
+    }
+  };
+
+  const validateName = () => {
+    const val = nameInput ? nameInput.value.trim() : '';
+    if (val.length < 2) {
+      setFieldError(nameInput, errName, 'Укажите ваше имя (минимум 2 символа).');
+      return false;
+    }
+    setFieldError(nameInput, errName, '');
+    return true;
+  };
+
+  const validateContact = () => {
+    const val = contactInput ? contactInput.value.trim() : '';
+    if (val.length < 3) {
+      setFieldError(contactInput, errContact, 'Укажите @username в Telegram или номер телефона.');
+      return false;
+    }
+    setFieldError(contactInput, errContact, '');
+    return true;
+  };
+
+  if (nameInput) {
+    let touched = false;
+    nameInput.addEventListener('blur', () => {
+      touched = true;
+      validateName();
+    });
+    nameInput.addEventListener('input', () => {
+      if (touched) validateName();
+    });
+  }
+
+  if (contactInput) {
+    let touched = false;
+    contactInput.addEventListener('blur', () => {
+      touched = true;
+      validateContact();
+    });
+    contactInput.addEventListener('input', () => {
+      if (touched) validateContact();
+    });
+  }
+
+  if (clearRefBtn && refChip && refChipName) {
+    clearRefBtn.addEventListener('click', () => {
+      refChip.hidden = true;
+      refChipName.textContent = '';
+    });
+  }
+
+  const openContact = (formatValue = '', caseName = '') => {
+    if (formView) formView.hidden = false;
+    if (successView) successView.hidden = true;
+    if (submitError) submitError.hidden = true;
+
+    if (formatSelect && formatValue) {
+      const hasOption = Array.from(formatSelect.options).some((opt) => opt.value === formatValue);
+      if (hasOption) formatSelect.value = formatValue;
     }
 
-    if (contact.length < 3) {
-      showError('Укажите Telegram (@username) или телефон для связи.');
-      if (contactInput) contactInput.focus();
-      return;
-    }
-
-    const lines = [
-      '🚀 <b>Новая заявка с сайта VISOR.DEV</b>',
-      `👤 <b>Имя:</b> ${escapeHtml(name)}`,
-      `📱 <b>Контакт:</b> ${escapeHtml(contact)}`,
-    ];
-    if (task) {
-      lines.push(`📝 <b>Задача:</b> ${escapeHtml(task)}`);
-    }
-
-    const origHtml = submitBtn ? submitBtn.innerHTML : '';
-    if (submitBtn) {
-      submitBtn.disabled = true;
-      submitBtn.textContent = 'Отправка...';
-    }
-
-    try {
-      await sendLeadToTelegram(lines.join('\n'));
-      form.reset();
-      if (formView) formView.hidden = true;
-      if (successView) successView.hidden = false;
-    } catch (err) {
-      console.error('Ошибка отправки в Telegram:', err);
-      showError('Не удалось отправить заявку. Попробуйте написать напрямую по ссылке ниже.');
-    } finally {
-      if (submitBtn) {
-        submitBtn.disabled = false;
-        submitBtn.innerHTML = origHtml;
+    if (refChip && refChipName) {
+      if (caseName) {
+        refChipName.textContent = caseName;
+        refChip.hidden = false;
+      } else {
+        refChip.hidden = true;
+        refChipName.textContent = '';
       }
     }
+
+    if (contactSheet) contactSheet.open();
+    setTimeout(() => {
+      if (nameInput) nameInput.focus({ preventScroll: true });
+    }, 180);
+  };
+
+  window._openContactWith = openContact;
+
+  document.querySelectorAll('.js-open-contact').forEach((btn) => {
+    btn.addEventListener('click', () => openContact('', ''));
   });
+
+  document.querySelectorAll('.js-order-similar').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      openContact(btn.dataset.format || '', btn.dataset.caseName || '');
+    });
+  });
+
+  document.querySelectorAll('.js-choose-format').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      openContact(btn.dataset.format || '', '');
+    });
+  });
+
+  if (form) {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (submitError) submitError.hidden = true;
+
+      const okName = validateName();
+      const okContact = validateContact();
+      if (!okName || !okContact) {
+        if (!okName && nameInput) nameInput.focus();
+        else if (!okContact && contactInput) contactInput.focus();
+        return;
+      }
+
+      const name = nameInput.value.trim();
+      const contact = contactInput.value.trim();
+      const format = formatSelect ? formatSelect.value : 'Другое';
+      const ref = refChip && !refChip.hidden && refChipName ? refChipName.textContent.trim() : '';
+
+      const lines = [
+        '<b>Новая заявка с портфолио imortal.dev</b>',
+        `<b>Имя:</b> ${escapeHtml(name)}`,
+        `<b>Контакт:</b> ${escapeHtml(contact)}`,
+        `<b>Формат:</b> ${escapeHtml(format)}`,
+      ];
+      if (ref) lines.push(`<b>Ориентир:</b> ${escapeHtml(ref)}`);
+
+      const origText = submitBtn ? submitBtn.textContent : '';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Отправка...';
+      }
+
+      try {
+        await sendLeadToTelegram(lines.join('\n'));
+        form.reset();
+        setFieldError(nameInput, errName, '');
+        setFieldError(contactInput, errContact, '');
+        if (refChip && refChipName) {
+          refChip.hidden = true;
+          refChipName.textContent = '';
+        }
+        if (formView) formView.hidden = true;
+        if (successView) successView.hidden = false;
+      } catch (err) {
+        console.error('Ошибка отправки заявки в Telegram:', err);
+        if (submitError) {
+          submitError.textContent = 'Не удалось отправить заявку. Напишите напрямую в Telegram по ссылке ниже.';
+          submitError.hidden = false;
+        }
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = origText;
+        }
+      }
+    });
+  }
 }
 
 async function sendLeadToTelegram(messageHtml) {
@@ -682,8 +1083,8 @@ async function sendLeadToTelegram(messageHtml) {
     TG_CHAT_ID === 'YOUR_CHAT_ID';
 
   if (isDefaultConfig) {
-    console.info('[Telegram Demo Mode] Сообщение готово к отправке:\n' + messageHtml.replace(/<[^>]+>/g, ''));
-    await new Promise((resolve) => setTimeout(resolve, 420));
+    console.info('[Telegram Demo Mode] Заявка:\n' + messageHtml.replace(/<[^>]+>/g, ''));
+    await new Promise((resolve) => setTimeout(resolve, 360));
     return { ok: true, simulated: true };
   }
 
