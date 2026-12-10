@@ -3,756 +3,416 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>imortal.dev — Сайты и автоматизация заявок в Telegram</title>
-  <meta name="description" content="Проектирование и разработка продающих сайтов с квизами, калькуляторами и мгновенной интеграцией заявок в Telegram.">
-  <meta name="theme-color" content="#F5F5F7">
+  <title>imortal.dev — Сайты с заявками сразу в Telegram</title>
+  <meta name="description" content="Лендинги с квизами, калькуляторами и мгновенной отправкой заявок в Telegram-бот.">
+  <meta name="theme-color" content="#F7F9FC">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=6">
+  <link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css?v=7">
 </head>
 <body>
-  <div class="page-canvas" id="page-canvas">
-    <!-- Floating Translucent Navigation Pill -->
-    <div class="nav-scrim" aria-hidden="true"></div>
-    <header class="floating-nav-wrap">
-      <nav class="floating-nav" aria-label="Навигация по странице">
-        <a href="#top" class="brand-wordmark">
-          <span class="status-dot" aria-hidden="true"></span>
-          <span>imortal.dev</span>
-        </a>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a href="#top" class="wordmark">imortal.dev</a>
 
-        <div class="nav-links">
-          <a href="#work" class="nav-item">Работы</a>
-          <a href="#estimator" class="nav-item">Калькулятор</a>
-          <a href="#pricing" class="nav-item">Форматы</a>
-          <a href="#process" class="nav-item">Процесс</a>
-        </div>
-
-        <div class="nav-actions">
-          <button type="button" class="theme-toggle-btn" id="theme-toggle-btn" aria-label="Переключить светлую и тёмную тему" title="Сменить тему">
-            <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
-            </svg>
-            <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <circle cx="12" cy="12" r="4.5" stroke="currentColor" stroke-width="1.9"/>
-              <path d="M12 2.5V5M12 19V21.5M4.5 12H2M22 12H19.5M5.3 5.3L7.1 7.1M16.9 16.9L18.7 18.7M18.7 5.3L16.9 7.1M7.1 16.9L5.3 18.7" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
-            </svg>
-          </button>
-          <button type="button" class="btn btn-primary btn-compact js-open-contact">Обсудить проект</button>
-        </div>
+      <nav class="nav-links" aria-label="Разделы страницы">
+        <a href="#work" class="nav-link">Работы</a>
+        <a href="#pricing" class="nav-link">Стоимость</a>
+        <a href="#process" class="nav-link">Процесс</a>
       </nav>
-    </header>
 
-    <main>
-      <!-- Hero Section -->
-      <section class="hero-section" id="top">
-        <div class="hero-ambient-glow" aria-hidden="true"></div>
-        <div class="container hero-grid">
-          <div class="hero-copy">
-            <div class="availability-pill">
-              <span class="status-dot" aria-hidden="true"></span>
-              <span>Свободен для новых проектов</span>
-            </div>
+      <a href="#contact" class="key key--primary key--sm">Обсудить проект</a>
+    </div>
+  </header>
 
-            <h1 class="hero-headline">Сайты, которые сразу приводят заявки в Telegram.</h1>
-
-            <p class="hero-subhead">
-              Проектирую и собираю лендинги с живыми квизами, калькуляторами и корзинами. Каждое обращение клиента за долю секунды прилетает прямо в ваш Telegram-бот.
-            </p>
-
-            <div class="hero-actions">
-              <button type="button" class="btn btn-primary btn-lg js-open-contact" id="hero-cta-btn">Обсудить проект</button>
-              <a href="#work" class="btn btn-secondary btn-lg">Смотреть работы</a>
-            </div>
-
-            <!-- 3-Metric Bento Proof Strip -->
-            <div class="proof-strip" aria-label="Ключевые показатели">
-              <div class="proof-item">
-                <strong>0.4 сек</strong>
-                <span>доставка лида в Telegram</span>
-              </div>
-              <div class="proof-item">
-                <strong>3–7 дней</strong>
-                <span>запуск проекта под ключ</span>
-              </div>
-              <div class="proof-item">
-                <strong>0%</strong>
-                <span>комиссий агрегаторам</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- 3D Spring-Tilting Titanium iPhone + Live Signal Pipeline + Floating Telemetry Pills -->
-          <div class="hero-device-col">
-            <div class="signal-pipeline" id="signal-pipeline" aria-hidden="true">
-              <span class="signal-node">Сайт</span>
-              <span class="signal-track"><span class="signal-packet" id="signal-packet"></span></span>
-              <span class="signal-node">Bot API</span>
-              <span class="signal-track"><span class="signal-packet signal-packet-2" id="signal-packet-2"></span></span>
-              <span class="signal-node is-tg">Telegram</span>
-            </div>
-
-            <div class="device-tilt-stage" id="device-tilt-stage">
-              <div class="telemetry-pill telemetry-top" id="pill-webhook">
-                <span class="telemetry-dot" aria-hidden="true"></span>
-                <span>Webhook 200 OK</span>
-              </div>
-
-              <div class="telemetry-pill telemetry-bottom" id="pill-counter">
-                <span>Заявок сегодня:</span>
-                <strong id="live-lead-count">14</strong>
-              </div>
-
-              <div class="device-frame" id="tilt-device" aria-label="Живой пример уведомления в Telegram">
-                <div class="device-sheen" id="device-sheen" aria-hidden="true"></div>
-                <div class="device-bezel">
-                  <div class="device-screen">
-                    <!-- Dynamic Island + iOS Status Bar -->
-                    <div class="ios-statusbar" aria-hidden="true">
-                      <span class="ios-time" id="ios-clock">20:02</span>
-                      <div class="dynamic-island"></div>
-                      <div class="ios-signal">
-                        <span></span><span></span><span></span>
-                      </div>
-                    </div>
-
-                    <!-- Swipeable Spring iOS Notification Banner -->
-                    <div class="ios-banner" id="ios-banner" role="status" aria-live="polite">
-                      <div class="ios-banner-icon" aria-hidden="true">TG</div>
-                      <div class="ios-banner-text">
-                        <div class="ios-banner-head">
-                          <strong>LeadNotify_Bot</strong>
-                          <span>сейчас</span>
-                        </div>
-                        <p id="ios-banner-body">Новая заявка: Полировка + керамика (39 000 ₽)</p>
-                      </div>
-                    </div>
-
-                    <!-- Telegram App Header -->
-                    <div class="tg-app-bar">
-                      <div class="tg-avatar" aria-hidden="true">LN</div>
-                      <div class="tg-app-meta">
-                        <strong>LeadNotify_Bot</strong>
-                        <span id="tg-app-status">бот-приемник заявок</span>
-                      </div>
-                    </div>
-
-                    <!-- Live Chat Feed -->
-                    <div class="tg-feed" id="tg-feed" aria-live="polite">
-                      <div class="tg-bubble tg-bubble-system">
-                        Заявки с форм, квизов и корзины поступают сюда мгновенно в едином формате.
-                        <span class="tg-time">12:00</span>
-                      </div>
-
-                      <div class="tg-bubble tg-bubble-lead">
-                        <div class="tg-lead-head">Новая заявка с сайта</div>
-                        <div><strong>Ниша:</strong> Автодетейлинг (Кроссовер)</div>
-                        <div><strong>Услуга:</strong> Полировка + 2 слоя керамики (39 000 ₽)</div>
-                        <div><strong>Клиент:</strong> Александр, +7 (999) 123-45-67</div>
-                        <div><strong>Ответ:</strong> <span class="tg-link-text">t.me/+79991234567</span></div>
-                        <span class="tg-time">15:40</span>
-                      </div>
-                    </div>
-
-                    <!-- Interactive Niche Control & Test Trigger -->
-                    <div class="device-controls">
-                      <div class="segmented-control" data-segmented="niche" role="radiogroup" aria-label="Ниша для тестовой заявки">
-                        <div class="segmented-indicator" aria-hidden="true"></div>
-                        <button type="button" class="segmented-btn" data-niche="construction" role="radio" aria-checked="false">Стройка</button>
-                        <button type="button" class="segmented-btn" data-niche="food" role="radio" aria-checked="false">Доставка</button>
-                        <button type="button" class="segmented-btn is-active" data-niche="auto" role="radio" aria-checked="true">Детейлинг</button>
-                      </div>
-
-                      <button type="button" class="btn btn-primary btn-full btn-compact" id="send-test-lead-btn">Отправить тест</button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Spatial OS Studio Workbench: Draggable Windows & macOS Glass Dock -->
-      <section class="section work-section-pro" id="work">
-        <div class="pro-rim-glow" aria-hidden="true"></div>
-        <div class="container">
-          <div class="work-header">
-            <div>
-              <h2 class="section-title">Интерактивный рабочий стол</h2>
-              <p class="section-subtitle">Хватайте и перетаскивайте окна за шапку, сворачивайте в Док или переключайте режим раскладки — каждый сайт внутри работает вживую.</p>
-            </div>
-          </div>
-
-          <div class="workbench-frame" id="workbench-frame">
-            <div class="workbench-wallpaper" aria-hidden="true"></div>
-
-            <!-- Translucent macOS Menu Bar -->
-            <div class="workbench-menubar">
-              <div class="wb-menu-left">
-                <span class="wb-apple-dot" aria-hidden="true"></span>
-                <strong class="wb-active-app" id="wb-active-app">СеверСтрой</strong>
-                <span class="wb-menu-hint">перетащите окно или выберите вид</span>
-              </div>
-
-              <div class="segmented-control segmented-dark wb-layout-control" data-segmented="wb-layout" role="tablist" aria-label="Режим раскладки окон">
-                <div class="segmented-indicator" aria-hidden="true"></div>
-                <button type="button" class="segmented-btn is-active" data-layout="desktop" role="tab" aria-selected="true">Стол</button>
-                <button type="button" class="segmented-btn" data-layout="fan" role="tab" aria-selected="false">Веер</button>
-                <button type="button" class="segmented-btn" data-layout="grid" role="tab" aria-selected="false">Сетка</button>
-              </div>
-
-              <button type="button" class="wb-reset-btn" id="wb-reset-btn">Сбросить</button>
-            </div>
-
-            <!-- Spatial Desktop Area with 4 Physical Draggable OS Windows -->
-            <div class="workbench-desktop" id="workbench-desktop">
-              <!-- Window 1: СеверСтрой -->
-              <article class="os-window is-active-window" data-win-id="sever" data-app-name="СеверСтрой" data-case-id="sever" tabindex="0">
-                <div class="os-win-bar" data-win-handle>
-                  <div class="traffic-lights" data-no-drag>
-                    <button type="button" class="tl-btn tl-close js-win-minimize" aria-label="Свернуть окно СеверСтрой" title="Свернуть в Док"></button>
-                    <button type="button" class="tl-btn tl-min js-win-shade" aria-label="Сжать окно СеверСтрой" title="Свернуть шапку"></button>
-                    <button type="button" class="tl-btn tl-expand js-win-focus" aria-label="Развернуть окно СеверСтрой" title="Фокус на окне"></button>
-                  </div>
-                  <div class="os-win-url">severstroy-dom.ru</div>
-                  <span class="os-win-badge">Квиз</span>
-                </div>
-
-                <div class="os-win-content">
-                  <!-- REPLACE WITH REAL SCREENSHOT -->
-                  <div class="mini-canvas mini-sever" data-no-drag>
-                    <div class="mini-sever-head">
-                      <span class="mini-chip-warm">Каркасные дома</span>
-                      <span class="mini-chip-outline">Живой квиз</span>
-                    </div>
-                    <div class="mini-sever-split">
-                      <div>
-                        <div class="mini-h" id="sever-price-label">от 2 150 000 ₽</div>
-                        <div class="mini-p">Срок сборки 45 дней</div>
-                        <div class="mini-btn-warm">Смета в Telegram</div>
-                      </div>
-                      <div class="mini-quiz-box">
-                        <div class="mini-quiz-step">Фундамент:</div>
-                        <button type="button" class="mini-quiz-opt is-on js-sever-opt" data-price="от 2 150 000 ₽">Свайно-винтовой</button>
-                        <button type="button" class="mini-quiz-opt js-sever-opt" data-price="от 2 480 000 ₽">Монолитная плита</button>
-                        <button type="button" class="mini-quiz-opt js-sever-opt" data-price="от 2 790 000 ₽">УШП утепленная</button>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="os-win-footer" data-no-drag>
-                    <div class="os-win-info">
-                      <h3>СеверСтрой</h3>
-                      <p>4-шаговый квиз с мгновенной отправкой сметы в Telegram.</p>
-                    </div>
-                    <div class="os-win-actions">
-                      <button type="button" class="btn btn-dark-ghost btn-xs js-open-case" data-case="sever">Подробнее</button>
-                      <button type="button" class="btn btn-primary btn-xs js-order-similar" data-case-name="СеверСтрой" data-format="Сайт с квизом, калькулятором или корзиной">Похожий</button>
-                    </div>
-                  </div>
-                </div>
-              </article>
-
-              <!-- Window 2: МЯСО & БУЛКА -->
-              <article class="os-window" data-win-id="burger" data-app-name="МЯСО и БУЛКА" data-case-id="burger" tabindex="0">
-                <div class="os-win-bar" data-win-handle>
-                  <div class="traffic-lights" data-no-drag>
-                    <button type="button" class="tl-btn tl-close js-win-minimize" aria-label="Свернуть окно МЯСО и БУЛКА" title="Свернуть в Док"></button>
-                    <button type="button" class="tl-btn tl-min js-win-shade" aria-label="Сжать окно МЯСО и БУЛКА" title="Свернуть шапку"></button>
-                    <button type="button" class="tl-btn tl-expand js-win-focus" aria-label="Развернуть окно МЯСО и БУЛКА" title="Фокус на окне"></button>
-                  </div>
-                  <div class="os-win-url">myaso-bulka.delivery</div>
-                  <span class="os-win-badge">Корзина</span>
-                </div>
-
-                <div class="os-win-content">
-                  <!-- REPLACE WITH REAL SCREENSHOT -->
-                  <div class="mini-canvas mini-burger" data-no-drag>
-                    <div class="mini-sever-head">
-                      <span class="mini-brand-dark">МЯСО &amp; БУЛКА</span>
-                      <span class="mini-chip-gold">Скидка 20%</span>
-                    </div>
-                    <div class="mini-burger-split">
-                      <div class="mini-dish-card">
-                        <div class="mini-dish-title">Double Smash BBQ</div>
-                        <div class="mini-dish-price">490 ₽</div>
-                        <div class="mini-stepper">
-                          <button type="button" class="stepper-btn" id="burger-minus" aria-label="Уменьшить количество">−</button>
-                          <span id="burger-qty">2</span>
-                          <button type="button" class="stepper-btn" id="burger-plus" aria-label="Увеличить количество">+</button>
-                        </div>
-                      </div>
-                      <div class="mini-cart-card">
-                        <div class="mini-cart-row"><span>Сумма</span><span id="burger-subtotal">980 ₽</span></div>
-                        <div class="mini-cart-row is-save"><span>Скидка 20%</span><span id="burger-discount">−196 ₽</span></div>
-                        <div class="mini-cart-cta">Чек в ТГ: <span id="burger-total">784 ₽</span></div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="os-win-footer" data-no-drag>
-                    <div class="os-win-info">
-                      <h3>МЯСО &amp; БУЛКА</h3>
-                      <p>Доставка со скидкой 20% и отправкой чека в ТГ без комиссий.</p>
-                    </div>
-                    <div class="os-win-actions">
-                      <button type="button" class="btn btn-dark-ghost btn-xs js-open-case" data-case="burger">Подробнее</button>
-                      <button type="button" class="btn btn-primary btn-xs js-order-similar" data-case-name="МЯСО &amp; БУЛКА" data-format="Сайт с квизом, калькулятором или корзиной">Похожий</button>
-                    </div>
-                  </div>
-                </div>
-              </article>
-
-              <!-- Window 3: PRIME DETAILING -->
-              <article class="os-window" data-win-id="detailing" data-app-name="PRIME DETAILING" data-case-id="detailing" tabindex="0">
-                <div class="os-win-bar" data-win-handle>
-                  <div class="traffic-lights" data-no-drag>
-                    <button type="button" class="tl-btn tl-close js-win-minimize" aria-label="Свернуть окно PRIME DETAILING" title="Свернуть в Док"></button>
-                    <button type="button" class="tl-btn tl-min js-win-shade" aria-label="Сжать окно PRIME DETAILING" title="Свернуть шапку"></button>
-                    <button type="button" class="tl-btn tl-expand js-win-focus" aria-label="Развернуть окно PRIME DETAILING" title="Фокус на окне"></button>
-                  </div>
-                  <div class="os-win-url">prime-detailing.pro</div>
-                  <span class="os-win-badge">До/После</span>
-                </div>
-
-                <div class="os-win-content">
-                  <!-- REPLACE WITH REAL SCREENSHOT -->
-                  <div class="mini-canvas mini-detailing" data-no-drag>
-                    <div class="mini-sever-head">
-                      <span class="mini-det-name">PRIME</span>
-                      <div class="mini-seg-mini">
-                        <button type="button" class="js-det-class" data-price="32 000 ₽">Седан</button>
-                        <button type="button" class="is-on js-det-class" data-price="39 000 ₽">Кроссовер</button>
-                        <button type="button" class="js-det-class" data-price="46 000 ₽">Джип</button>
-                      </div>
-                    </div>
-                    <div class="mini-compare-wrap">
-                      <div class="mini-compare-base">ДО • Матовый лак</div>
-                      <div class="mini-compare-top" id="det-compare-top">ПОСЛЕ • Керамика 2 слоя</div>
-                      <div class="mini-compare-divider" id="det-compare-divider"></div>
-                      <input type="range" min="12" max="88" value="52" class="mini-compare-range" id="det-compare-range" aria-label="Сравнение До и После">
-                    </div>
-                    <div class="mini-det-foot">
-                      <span>Керамика: <strong id="det-price-val">39 000 ₽</strong></span>
-                      <span class="mini-tg-pill">t.me/+7...</span>
-                    </div>
-                  </div>
-
-                  <div class="os-win-footer" data-no-drag>
-                    <div class="os-win-info">
-                      <h3>PRIME DETAILING</h3>
-                      <p>Калькулятор класса авто и ответ мастеру в Telegram в 1 клик.</p>
-                    </div>
-                    <div class="os-win-actions">
-                      <button type="button" class="btn btn-dark-ghost btn-xs js-open-case" data-case="detailing">Подробнее</button>
-                      <button type="button" class="btn btn-primary btn-xs js-order-similar" data-case-name="PRIME DETAILING" data-format="Сайт с квизом, калькулятором или корзиной">Похожий</button>
-                    </div>
-                  </div>
-                </div>
-              </article>
-
-              <!-- Window 4: LeadParser & TG Monitor -->
-              <article class="os-window" data-win-id="parser" data-app-name="LeadParser" data-case-id="parser" tabindex="0">
-                <div class="os-win-bar" data-win-handle>
-                  <div class="traffic-lights" data-no-drag>
-                    <button type="button" class="tl-btn tl-close js-win-minimize" aria-label="Свернуть окно LeadParser" title="Свернуть в Док"></button>
-                    <button type="button" class="tl-btn tl-min js-win-shade" aria-label="Сжать окно LeadParser" title="Свернуть шапку"></button>
-                    <button type="button" class="tl-btn tl-expand js-win-focus" aria-label="Развернуть окно LeadParser" title="Фокус на окне"></button>
-                  </div>
-                  <div class="os-win-url">tg://bot/leadparser_monitor</div>
-                  <span class="os-win-badge">Python</span>
-                </div>
-
-                <div class="os-win-content">
-                  <!-- REPLACE WITH REAL SCREENSHOT -->
-                  <div class="mini-canvas mini-parser" data-no-drag>
-                    <div class="mini-parser-head">
-                      <span>leadparser_v2.py</span>
-                      <button type="button" class="mini-scan-btn" id="parser-scan-btn">Запустить скан</button>
-                    </div>
-                    <div class="mini-term-log" id="parser-log">
-                      <div class="mini-term-line"><span class="m-blue">OK</span> 142 компании • Автосервисы (Москва)</div>
-                      <div class="mini-term-line"><span class="m-blue">HIT</span> 28 теплых лидов без сайта → Excel</div>
-                    </div>
-                    <div class="mini-alert-pill" id="parser-alert">TG Alert: Новый заказ «Нужен лендинг + бот»</div>
-                  </div>
-
-                  <div class="os-win-footer" data-no-drag>
-                    <div class="os-win-info">
-                      <h3>LeadParser и TG Monitor</h3>
-                      <p>Парсинг базы с карт и перехват целевых заявок в Telegram.</p>
-                    </div>
-                    <div class="os-win-actions">
-                      <button type="button" class="btn btn-dark-ghost btn-xs js-open-case" data-case="parser">Подробнее</button>
-                      <button type="button" class="btn btn-primary btn-xs js-order-similar" data-case-name="LeadParser и TG Monitor" data-format="Парсинг и Telegram-боты на Python">Похожий</button>
-                    </div>
-                  </div>
-                </div>
-              </article>
-            </div>
-
-            <!-- Gaussian-Magnifying macOS Glass Dock -->
-            <div class="workbench-dock-wrap">
-              <div class="workbench-dock" id="workbench-dock" role="toolbar" aria-label="Панель проектов">
-                <button type="button" class="dock-item is-open is-active-app" data-dock-win="sever" aria-label="Открыть СеверСтрой">
-                  <span class="dock-tooltip">СеверСтрой</span>
-                  <span class="dock-icon dock-icon-sever">СС</span>
-                  <span class="dock-dot" aria-hidden="true"></span>
-                </button>
-
-                <button type="button" class="dock-item is-open" data-dock-win="burger" aria-label="Открыть МЯСО и БУЛКА">
-                  <span class="dock-tooltip">МЯСО и БУЛКА</span>
-                  <span class="dock-icon dock-icon-burger">МБ</span>
-                  <span class="dock-dot" aria-hidden="true"></span>
-                </button>
-
-                <button type="button" class="dock-item is-open" data-dock-win="detailing" aria-label="Открыть PRIME DETAILING">
-                  <span class="dock-tooltip">PRIME DETAILING</span>
-                  <span class="dock-icon dock-icon-detailing">PD</span>
-                  <span class="dock-dot" aria-hidden="true"></span>
-                </button>
-
-                <button type="button" class="dock-item is-open" data-dock-win="parser" aria-label="Открыть LeadParser">
-                  <span class="dock-tooltip">LeadParser</span>
-                  <span class="dock-icon dock-icon-parser">PY</span>
-                  <span class="dock-dot" aria-hidden="true"></span>
-                </button>
-
-                <span class="dock-divider" aria-hidden="true"></span>
-
-                <button type="button" class="dock-item js-open-contact" aria-label="Отправить заявку в Telegram">
-                  <span class="dock-tooltip">Написать в Telegram</span>
-                  <span class="dock-icon dock-icon-tg">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                      <path d="M21 4L3 11L9.5 13.5L17.5 7.5L11.5 14.5L12 20L15 17L18.5 19.5L21 4Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
-                    </svg>
-                  </span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Interactive Bento Project Estimator -->
-      <section class="section estimator-section" id="estimator">
-        <div class="container">
-          <div class="section-head">
-            <h2 class="section-title">Соберите конфигурацию под свою задачу</h2>
-            <p class="section-subtitle">Отметьте нужные модули, чтобы сразу увидеть ориентировочный бюджет и срок запуска.</p>
-          </div>
-
-          <div class="surface-card estimator-grid">
-            <div class="estimator-controls">
-              <div class="est-block-label">Базовый формат</div>
-              <div class="segmented-control est-segmented" data-segmented="est-base" role="radiogroup" aria-label="Базовый формат проекта">
-                <div class="segmented-indicator" aria-hidden="true"></div>
-                <button type="button" class="segmented-btn" data-base-price="15000" data-base-days="4" data-base-format="Лендинг под ключ" role="radio" aria-checked="false">Лендинг</button>
-                <button type="button" class="segmented-btn is-active" data-base-price="22000" data-base-days="6" data-base-format="Сайт с квизом, калькулятором или корзиной" role="radio" aria-checked="true">Квиз или корзина</button>
-                <button type="button" class="segmented-btn" data-base-price="8000" data-base-days="3" data-base-format="Парсинг и Telegram-боты на Python" role="radio" aria-checked="false">Бот / парсер</button>
-              </div>
-
-              <div class="est-toggles">
-                <label class="est-toggle-row">
-                  <span class="est-toggle-info">
-                    <strong>Интеграция заявок в Telegram-бот</strong>
-                    <small>Мгновенная отправка карточек лидов</small>
-                  </span>
-                  <span class="est-toggle-right">
-                    <span class="est-addon-price">включено</span>
-                    <input type="checkbox" class="ios-switch-input est-addon" data-price="0" data-days="0" data-label="Telegram-бот" checked disabled>
-                    <span class="ios-switch" aria-hidden="true"></span>
-                  </span>
-                </label>
-
-                <label class="est-toggle-row">
-                  <span class="est-toggle-info">
-                    <strong>Квиз-калькулятор или корзина</strong>
-                    <small>Расчет сметы, скидки и детализация чека</small>
-                  </span>
-                  <span class="est-toggle-right">
-                    <span class="est-addon-price">+6 000 ₽</span>
-                    <input type="checkbox" class="ios-switch-input est-addon" data-price="6000" data-days="1" data-label="Калькулятор / корзина" checked>
-                    <span class="ios-switch" aria-hidden="true"></span>
-                  </span>
-                </label>
-
-                <label class="est-toggle-row">
-                  <span class="est-toggle-info">
-                    <strong>Подключение домена, SSL и аналитики</strong>
-                    <small>Яндекс Метрика и настройка целей на лиды</small>
-                  </span>
-                  <span class="est-toggle-right">
-                    <span class="est-addon-price">+2 000 ₽</span>
-                    <input type="checkbox" class="ios-switch-input est-addon" data-price="2000" data-days="0" data-label="Домен + Метрика">
-                    <span class="ios-switch" aria-hidden="true"></span>
-                  </span>
-                </label>
-
-                <label class="est-toggle-row">
-                  <span class="est-toggle-info">
-                    <strong>Приоритетный запуск за 48 часов</strong>
-                    <small>Выделенный слот без очереди</small>
-                  </span>
-                  <span class="est-toggle-right">
-                    <span class="est-addon-price">+7 000 ₽</span>
-                    <input type="checkbox" class="ios-switch-input est-addon" data-price="7000" data-days="-2" data-label="Ускорение 48 ч">
-                    <span class="ios-switch" aria-hidden="true"></span>
-                  </span>
-                </label>
-              </div>
-            </div>
-
-            <div class="estimator-summary">
-              <div class="est-summary-top">
-                <span class="est-summary-caption">Ориентировочная стоимость</span>
-                <div class="est-price-value" id="est-price">28 000 ₽</div>
-                <div class="est-days-pill">Срок запуска: <strong id="est-days">5–7 дней</strong></div>
-              </div>
-
-              <div class="est-included-wrap">
-                <span class="est-summary-caption">Входит в сборку</span>
-                <div class="est-included-pills" id="est-included-pills"></div>
-              </div>
-
-              <button type="button" class="btn btn-primary btn-full btn-lg" id="est-submit-btn">Зафиксировать расчет в Telegram</button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Formats & Pricing Section -->
-      <section class="section pricing-section" id="pricing">
-        <div class="container">
-          <div class="section-head">
-            <h2 class="section-title">Форматы и стоимость</h2>
-            <p class="section-subtitle">Фиксированный бюджет до старта и понятный набор функций без скрытых доплат.</p>
-          </div>
-
-          <div class="pricing-grid">
-            <article class="surface-card pricing-card">
-              <div class="pricing-head">
-                <span class="pricing-term">3–5 дней</span>
-                <h3 class="pricing-title">Лендинг под ключ</h3>
-                <div class="pricing-price">от 15 000 ₽</div>
-              </div>
-              <p class="pricing-desc">Продающая структура, чистая верстка под любые экраны, подключение форм к Telegram-боту и публикация на домене.</p>
-              <ul class="pricing-list">
-                <li>Проработка оффера и экранов</li>
-                <li>Адаптив от 360px до широкоформатных мониторов</li>
-                <li>Мгновенная отправка заявок в Telegram</li>
-                <li>Подключение домена и SSL</li>
-              </ul>
-              <button type="button" class="btn btn-secondary btn-full js-choose-format" data-format="Лендинг под ключ">Выбрать формат</button>
-            </article>
-
-            <article class="surface-card pricing-card is-popular">
-              <div class="popular-pill">Чаще выбирают</div>
-              <div class="pricing-head">
-                <span class="pricing-term">5–7 дней</span>
-                <h3 class="pricing-title">Сайт с квизом, калькулятором или корзиной</h3>
-                <div class="pricing-price">от 22 000 ₽</div>
-              </div>
-              <p class="pricing-desc">Всё из базового лендинга плюс интерактивный подбор цены, пошаговый квиз или корзина с детализацией заказа в Telegram.</p>
-              <ul class="pricing-list">
-                <li>Всё из формата «Лендинг под ключ»</li>
-                <li>Пошаговый квиз или калькулятор стоимости</li>
-                <li>Корзина с автоматическим расчетом скидок</li>
-                <li>Детализированная карточка заказа в Telegram</li>
-              </ul>
-              <button type="button" class="btn btn-primary btn-full js-choose-format" data-format="Сайт с квизом, калькулятором или корзиной">Выбрать формат</button>
-            </article>
-
-            <article class="surface-card pricing-card">
-              <div class="pricing-head">
-                <span class="pricing-term">2–4 дня</span>
-                <h3 class="pricing-title">Парсинг и Telegram-боты на Python</h3>
-                <div class="pricing-price">от 8 000 ₽</div>
-              </div>
-              <p class="pricing-desc">Сбор баз компаний с карт и каталогов, экспорт в таблицы и боты-агрегаторы заявок с фильтрацией.</p>
-              <ul class="pricing-list">
-                <li>Сбор контактов, сайтов и рейтингов компаний</li>
-                <li>Выгрузка в Excel, CSV или Google Таблицы</li>
-                <li>Боты для мониторинга площадок и чатов</li>
-                <li>Фильтрация по ключевым словам</li>
-              </ul>
-              <button type="button" class="btn btn-secondary btn-full js-choose-format" data-format="Парсинг и Telegram-боты на Python">Выбрать формат</button>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <!-- Process & Capabilities Section -->
-      <section class="section process-section" id="process">
-        <div class="container">
-          <div class="section-head">
-            <h2 class="section-title">Как проходит работа</h2>
-            <p class="section-subtitle">Четыре последовательных этапа без лишних созвонов — от обсуждения идеи до первых заявок.</p>
-          </div>
-
-          <div class="process-grid">
-            <article class="surface-card process-step">
-              <span class="step-index">1</span>
-              <h3>Короткий бриф</h3>
-              <p>За 15 минут в переписке или созвоне фиксируем задачу, цены, оффер и желаемый срок запуска.</p>
-            </article>
-            <article class="surface-card process-step">
-              <span class="step-index">2</span>
-              <h3>Прототип и интерфейс</h3>
-              <p>Собираю логику экранов, тексты и интерактивные блоки под поведение вашей аудитории.</p>
-            </article>
-            <article class="surface-card process-step">
-              <span class="step-index">3</span>
-              <h3>Верстка и связка с Telegram</h3>
-              <p>Пишу легкий быстрый код, настраиваю адаптив и подключаю бота для приема обращений.</p>
-            </article>
-            <article class="surface-card process-step">
-              <span class="step-index">4</span>
-              <h3>Тестирование и запуск</h3>
-              <p>Проверяем формы, калькуляторы и мобильную версию, выгружаем сайт и передаем доступы.</p>
-            </article>
-          </div>
-
-          <div class="stack-bar surface-card">
-            <span class="stack-label">Инструменты в работе</span>
-            <div class="stack-list">
-              <span class="stack-pill">HTML и CSS</span>
-              <span class="stack-pill">JavaScript</span>
-              <span class="stack-pill">Python</span>
-              <span class="stack-pill">Telegram Bot API</span>
-              <span class="stack-pill">Figma</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Closing CTA -->
-      <section class="section closing-section">
-        <div class="container">
-          <div class="surface-card closing-card">
-            <h2 class="closing-title">Есть задача или идея для сайта?</h2>
-            <p class="closing-subhead">Напишите в пару строк — предложу структуру, формат интеграции с Telegram и назову точные сроки.</p>
-            <div class="closing-actions">
-              <button type="button" class="btn btn-primary btn-lg js-open-contact">Обсудить в Telegram</button>
-              <a href="https://t.me/your_telegram" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-lg" id="footer-tg-direct">Написать напрямую в Telegram</a>
-            </div>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <footer class="site-footer">
-      <div class="container footer-inner">
-        <span>© 2026 imortal.dev</span>
-        <span class="footer-note">Веб-разработка и автоматизация заявок в Telegram</span>
-      </div>
-    </footer>
-  </div>
-
-  <!-- Draggable Apple-Style Contact Sheet -->
-  <div class="sheet-overlay" id="contact-sheet" role="dialog" aria-modal="true" aria-labelledby="contact-sheet-title" hidden>
-    <div class="sheet-backdrop" data-sheet-close="contact-sheet"></div>
-    <div class="sheet-surface" data-sheet-surface>
-      <div class="sheet-grabber-zone" data-sheet-handle>
-        <div class="sheet-grabber" aria-hidden="true"></div>
+  <main>
+    <!-- 1. Field Hero -->
+    <section class="hero" id="top">
+      <div class="hero-field-wrap" aria-hidden="true">
+        <canvas id="cobalt-field" class="hero-field-canvas"></canvas>
       </div>
 
-      <button type="button" class="sheet-close-btn" data-sheet-close="contact-sheet" aria-label="Закрыть окно">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
-        </svg>
-      </button>
-
-      <div class="sheet-body" id="contact-form-view">
-        <h2 class="sheet-title" id="contact-sheet-title">Обсудить проект</h2>
-        <p class="sheet-subtitle">Заявка сразу прилетит в Telegram. Отвечу в течение 15 минут.</p>
-
-        <div class="reference-chip" id="reference-chip" hidden>
-          <span>Выбрано: <strong id="reference-chip-name"></strong></span>
-          <button type="button" class="reference-clear" id="clear-reference-btn" aria-label="Убрать выбранный ориентир">&times;</button>
-        </div>
-
-        <form class="sheet-form" id="lead-form" novalidate>
-          <div class="field-group">
-            <label for="lead-name">Ваше имя</label>
-            <input type="text" id="lead-name" name="name" placeholder="Например, Александр" autocomplete="name" required>
-            <div class="field-error" id="err-name" hidden></div>
+      <div class="container hero-inner">
+        <div class="hero-content">
+          <h1 class="hero-title">Сайты с заявками сразу в Telegram.</h1>
+          <p class="hero-lead">
+            Лендинги с квизами, корзинами и мгновенной отправкой лидов в ваш бот.
+          </p>
+          <div class="hero-actions">
+            <a href="#contact" class="key key--primary">Обсудить проект</a>
+            <a href="#work" class="key">Смотреть работы</a>
           </div>
-
-          <div class="field-group">
-            <label for="lead-contact">Telegram (@username) или телефон</label>
-            <input type="text" id="lead-contact" name="contact" placeholder="@username или +7 (999) 000-00-00" required>
-            <div class="field-error" id="err-contact" hidden></div>
-          </div>
-
-          <div class="field-group">
-            <label for="lead-format">Формат задачи</label>
-            <select id="lead-format" name="format">
-              <option value="Лендинг под ключ">Лендинг под ключ</option>
-              <option value="Сайт с квизом, калькулятором или корзиной">Сайт с квизом, калькулятором или корзиной</option>
-              <option value="Парсинг и Telegram-боты на Python">Парсинг и Telegram-боты на Python</option>
-              <option value="Другое">Другое</option>
-            </select>
-          </div>
-
-          <div class="form-submit-error" id="form-submit-error" role="alert" hidden></div>
-
-          <button type="submit" class="btn btn-primary btn-full btn-lg" id="lead-submit-btn">Отправить заявку в Telegram</button>
-        </form>
-
-        <div class="sheet-direct-link-wrap">
-          <a href="https://t.me/your_telegram" target="_blank" rel="noopener noreferrer" class="sheet-direct-link" id="sheet-tg-direct">Написать напрямую в Telegram</a>
         </div>
       </div>
+    </section>
 
-      <div class="sheet-body sheet-success" id="contact-success-view" hidden>
-        <div class="success-badge" aria-hidden="true">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
-            <path d="M5 13L9 17L19 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
+    <!-- 2. Feature Ledger + Live Input to Telegram Mapping -->
+    <section class="section work-section" id="work">
+      <div class="container">
+        <div class="section-head">
+          <h2 class="section-title">Реализованные системы</h2>
+          <p class="section-desc">Выберите проект слева и проверьте интерактивный расчет, который формирует заявку справа.</p>
         </div>
-        <h2 class="sheet-title">Заявка принята</h2>
-        <p class="sheet-subtitle">Сообщение передано в Telegram. Отвечу вам в течение 15 минут.</p>
-        <button type="button" class="btn btn-primary btn-full btn-lg" data-sheet-close="contact-sheet">Готово</button>
+
+        <div class="work-grid">
+          <!-- Left: Ruled Ledger -->
+          <div class="ledger-list" role="tablist" aria-label="Список проектов">
+            <button type="button" class="ledger-row is-selected" data-project="sever" role="tab" aria-selected="true">
+              <span class="ledger-title">СеверСтрой</span>
+              <span class="ledger-meta">Каркасные дома и бани, квиз на 4 шага</span>
+            </button>
+
+            <button type="button" class="ledger-row" data-project="burger" role="tab" aria-selected="false">
+              <span class="ledger-title">МЯСО и БУЛКА</span>
+              <span class="ledger-meta">Доставка еды, корзина со скидкой 20%</span>
+            </button>
+
+            <button type="button" class="ledger-row" data-project="detailing" role="tab" aria-selected="false">
+              <span class="ledger-title">PRIME DETAILING</span>
+              <span class="ledger-meta">Автодетейлинг, расчет по классу кузова</span>
+            </button>
+
+            <button type="button" class="ledger-row" data-project="parser" role="tab" aria-selected="false">
+              <span class="ledger-title">LeadParser и TG Monitor</span>
+              <span class="ledger-meta">Парсер организаций на Python и бот-фильтр</span>
+            </button>
+          </div>
+
+          <!-- Right: Two Cut-Corner Panes Joined by Hairline Connector -->
+          <div class="mapping-grid">
+            <!-- Specimen Input Panel -->
+            <div class="cut specimen-pane">
+              <!-- Specimen 1: СеверСтрой -->
+              <div class="specimen-view" data-specimen="sever">
+                <div class="specimen-head">
+                  <h3>Квиз-калькулятор сметы</h3>
+                  <span class="specimen-tag">severstroy-dom.ru</span>
+                </div>
+
+                <div class="control-block">
+                  <span class="control-label">Тип постройки</span>
+                  <div class="tray" role="radiogroup" aria-label="Тип постройки">
+                    <button type="button" class="tray-key js-sever-type" data-type="Баня под ключ" data-base="890000" aria-pressed="false">Баня</button>
+                    <button type="button" class="tray-key is-pressed js-sever-type" data-type="Дом 110 м²" data-base="2150000" aria-pressed="true">Дом 110 м²</button>
+                    <button type="button" class="tray-key js-sever-type" data-type="Дом 180 м²" data-base="4320000" aria-pressed="false">Дом 180 м²</button>
+                  </div>
+                </div>
+
+                <div class="control-block">
+                  <span class="control-label">Фундамент</span>
+                  <div class="tray" role="radiogroup" aria-label="Тип фундамента">
+                    <button type="button" class="tray-key is-pressed js-sever-found" data-found="Свайно-винтовой" data-add="0" aria-pressed="true">Сваи</button>
+                    <button type="button" class="tray-key js-sever-found" data-found="Монолитная плита" data-add="330000" aria-pressed="false">Плита</button>
+                  </div>
+                </div>
+
+                <div class="specimen-readout">
+                  <span>Расчетная стоимость</span>
+                  <strong id="sever-total">2 150 000 ₽</strong>
+                </div>
+              </div>
+
+              <!-- Specimen 2: МЯСО и БУЛКА -->
+              <div class="specimen-view" data-specimen="burger" hidden>
+                <div class="specimen-head">
+                  <h3>Корзина заказа без агрегаторов</h3>
+                  <span class="specimen-tag">myaso-bulka.delivery</span>
+                </div>
+
+                <div class="stepper-row">
+                  <span>Double Smash BBQ (490 ₽)</span>
+                  <div class="stepper-controls">
+                    <button type="button" class="key key--sm" id="b-minus" aria-label="Уменьшить">−</button>
+                    <span class="mono-val" id="b-qty">2</span>
+                    <button type="button" class="key key--sm" id="b-plus" aria-label="Увеличить">+</button>
+                  </div>
+                </div>
+
+                <div class="stepper-row">
+                  <span>Комбо на компанию (890 ₽)</span>
+                  <div class="stepper-controls">
+                    <button type="button" class="key key--sm" id="c-minus" aria-label="Уменьшить">−</button>
+                    <span class="mono-val" id="c-qty">1</span>
+                    <button type="button" class="key key--sm" id="c-plus" aria-label="Увеличить">+</button>
+                  </div>
+                </div>
+
+                <div class="specimen-readout">
+                  <span>Итого со скидкой 20%</span>
+                  <strong id="burger-total">1 496 ₽</strong>
+                </div>
+              </div>
+
+              <!-- Specimen 3: PRIME DETAILING -->
+              <div class="specimen-view" data-specimen="detailing" hidden>
+                <div class="specimen-head">
+                  <h3>Расчет полировки и керамики</h3>
+                  <span class="specimen-tag">prime-detailing.pro</span>
+                </div>
+
+                <div class="control-block">
+                  <span class="control-label">Класс автомобиля</span>
+                  <div class="tray" role="radiogroup" aria-label="Класс автомобиля">
+                    <button type="button" class="tray-key js-det-class" data-car="Седан" data-price="32000" aria-pressed="false">Седан</button>
+                    <button type="button" class="tray-key is-pressed js-det-class" data-car="Кроссовер" data-price="39000" aria-pressed="true">Кроссовер</button>
+                    <button type="button" class="tray-key js-det-class" data-car="Внедорожник" data-price="46000" aria-pressed="false">Внедорожник</button>
+                  </div>
+                </div>
+
+                <div class="control-block">
+                  <div class="range-head">
+                    <label class="control-label" for="det-slider">Глубина полировки (доля обработки)</label>
+                    <span class="mono-val" id="det-pct">50%</span>
+                  </div>
+                  <input type="range" id="det-slider" class="cobalt-range" min="15" max="90" value="50">
+                </div>
+
+                <div class="specimen-readout">
+                  <span>Полировка и 2 слоя керамики</span>
+                  <strong id="det-total">39 000 ₽</strong>
+                </div>
+              </div>
+
+              <!-- Specimen 4: LeadParser -->
+              <div class="specimen-view" data-specimen="parser" hidden>
+                <div class="specimen-head">
+                  <h3>Сбор контактов и мониторинг</h3>
+                  <span class="specimen-tag">leadparser.py</span>
+                </div>
+
+                <div class="control-block">
+                  <span class="control-label">Ниша поиска</span>
+                  <div class="tray" role="radiogroup" aria-label="Ниша для парсинга">
+                    <button type="button" class="tray-key is-pressed js-parser-niche" data-niche="Автосервисы (Москва)" data-count="142" data-hot="28" aria-pressed="true">Автосервисы</button>
+                    <button type="button" class="tray-key js-parser-niche" data-niche="Стоматологии (СПб)" data-count="89" data-hot="19" aria-pressed="false">Стоматологии</button>
+                    <button type="button" class="tray-key js-parser-niche" data-niche="Мебель (Казань)" data-count="116" data-hot="31" aria-pressed="false">Мебель</button>
+                  </div>
+                </div>
+
+                <div class="parser-actions-row">
+                  <button type="button" class="key key--sm" id="parser-run-btn">Обновить выборку</button>
+                  <span class="specimen-tag" id="parser-status">Готово к экспорту в CSV</span>
+                </div>
+
+                <div class="specimen-readout">
+                  <span>Компаний без сайта</span>
+                  <strong id="parser-hot">28</strong>
+                </div>
+              </div>
+            </div>
+
+            <!-- Hairline Elbow Connector -->
+            <div class="mapping-connector" aria-hidden="true">
+              <span class="connector-line"></span>
+              <span class="connector-label">POST /sendMessage</span>
+              <span class="connector-line"></span>
+            </div>
+
+            <!-- Graphite Telegram Payload Output -->
+            <div class="cut graphite output-pane">
+              <div class="output-head">
+                <span class="output-endpoint">https://api.telegram.org/bot&lt;token&gt;/sendMessage</span>
+                <button type="button" class="key key--sm key--graphite" id="copy-payload-btn">Копировать</button>
+              </div>
+
+              <pre class="output-code" id="tg-payload-preview" tabindex="0"></pre>
+
+              <div class="output-foot">
+                <button type="button" class="key key--primary key--sm" id="order-from-specimen-btn">Заказать похожий</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Pricing Ledger & 50-Cell Working Meter -->
+    <section class="section pricing-section" id="pricing">
+      <div class="container">
+        <div class="section-head">
+          <h2 class="section-title">Форматы и стоимость</h2>
+          <p class="section-desc">Прозрачные условия, фиксированные сроки и настройка под вашу задачу.</p>
+        </div>
+
+        <div class="table-wrap">
+          <table class="api-table">
+            <thead>
+              <tr>
+                <th>Формат</th>
+                <th>Состав работ</th>
+                <th>Срок</th>
+                <th>Стоимость</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="cell-title">Лендинг под ключ</td>
+                <td>Структура, дизайн, адаптив, формы в Telegram-бот и выгрузка на домен</td>
+                <td class="cell-mono">3–5 дней</td>
+                <td class="cell-mono">от 15 000 ₽</td>
+                <td class="cell-action"><button type="button" class="key key--sm js-pick-tier" data-format="Лендинг под ключ">Выбрать</button></td>
+              </tr>
+              <tr class="row-highlight">
+                <td class="cell-title">Сайт с квизом или корзиной</td>
+                <td>Базовый лендинг, пошаговый квиз или корзина с детализацией заказа в ТГ</td>
+                <td class="cell-mono">5–7 дней</td>
+                <td class="cell-mono">от 22 000 ₽</td>
+                <td class="cell-action"><button type="button" class="key key--primary key--sm js-pick-tier" data-format="Сайт с квизом, калькулятором или корзиной">Выбрать</button></td>
+              </tr>
+              <tr>
+                <td class="cell-title">Парсинг и Telegram-боты</td>
+                <td>Сбор баз компаний на Python, экспорт в таблицы и боты для заявок</td>
+                <td class="cell-mono">2–4 дня</td>
+                <td class="cell-mono">от 8 000 ₽</td>
+                <td class="cell-action"><button type="button" class="key key--sm js-pick-tier" data-format="Парсинг и Telegram-боты на Python">Выбрать</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Cobalt Working Control: Large Figure Over 50-Cell Meter -->
+        <div class="cut meter-panel">
+          <div class="meter-controls">
+            <div class="control-block">
+              <span class="control-label">Сборка конфигурации</span>
+              <div class="tray" role="radiogroup" aria-label="Базовый формат в калькуляторе">
+                <button type="button" class="tray-key js-meter-base" data-price="15000" data-format="Лендинг под ключ" aria-pressed="false">Лендинг</button>
+                <button type="button" class="tray-key is-pressed js-meter-base" data-price="22000" data-format="Сайт с квизом, калькулятором или корзиной" aria-pressed="true">Квиз или корзина</button>
+                <button type="button" class="tray-key js-meter-base" data-price="8000" data-format="Парсинг и Telegram-боты на Python" aria-pressed="false">Бот / парсер</button>
+              </div>
+            </div>
+
+            <div class="addon-checks">
+              <label class="check-chip">
+                <input type="checkbox" class="js-meter-addon" data-add="6000" data-label="Калькулятор" checked>
+                <span>Калькулятор (+6 000 ₽)</span>
+              </label>
+              <label class="check-chip">
+                <input type="checkbox" class="js-meter-addon" data-add="2000" data-label="Домен и аналитика">
+                <span>Домен и аналитика (+2 000 ₽)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="meter-output">
+            <div class="meter-figure-row">
+              <div class="meter-price" id="meter-price">28 000 ₽</div>
+              <button type="button" class="key key--primary" id="meter-apply-btn">Перенести в заявку</button>
+            </div>
+            <div class="fifty-meter" id="fifty-meter" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Process Ruler & Stack -->
+    <section class="section process-section" id="process">
+      <div class="container">
+        <div class="section-head">
+          <h2 class="section-title">Этапы запуска</h2>
+          <p class="section-desc">Четыре шага от короткого брифа до приема первых заявок в Telegram.</p>
+        </div>
+
+        <ol class="ruler-grid">
+          <li class="ruler-step">
+            <span class="ruler-num">01</span>
+            <h3>Бриф за 15 минут</h3>
+            <p>Фиксируем оффер, цены и структуру в переписке или созвоне.</p>
+          </li>
+          <li class="ruler-step">
+            <span class="ruler-num">02</span>
+            <h3>Прототип и дизайн</h3>
+            <p>Проектируем экраны и интерактивные блоки под вашу аудиторию.</p>
+          </li>
+          <li class="ruler-step">
+            <span class="ruler-num">03</span>
+            <h3>Верстка и Telegram</h3>
+            <p>Собираем адаптив и настраиваем отправку заявок через Bot API.</p>
+          </li>
+          <li class="ruler-step">
+            <span class="ruler-num">04</span>
+            <h3>Тест и запуск</h3>
+            <p>Проверяем все формы на телефоне и ПК, публикуем сайт на домене.</p>
+          </li>
+        </ol>
+
+        <div class="stack-row">
+          <span class="control-label">Технологии</span>
+          <div class="stack-chips">
+            <span class="cut-chip">HTML / CSS</span>
+            <span class="cut-chip">JavaScript</span>
+            <span class="cut-chip">Python</span>
+            <span class="cut-chip">Telegram Bot API</span>
+            <span class="cut-chip">Figma</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Contact Form -->
+    <section class="section contact-section" id="contact">
+      <div class="container">
+        <div class="cut contact-panel">
+          <div class="contact-copy">
+            <h2 class="section-title">Оставить заявку</h2>
+            <p class="section-desc">Укажите контакт и задачу — отвечу в Telegram в течение 15 минут.</p>
+
+            <div class="ref-note cut-chip" id="ref-note" hidden>
+              <span>Выбрано: <strong id="ref-note-text"></strong></span>
+              <button type="button" class="ref-clear" id="ref-clear-btn" aria-label="Сбросить выбор">×</button>
+            </div>
+          </div>
+
+          <form class="contact-form" id="lead-form" novalidate>
+            <div class="field-group">
+              <label for="lead-name">Ваше имя</label>
+              <input type="text" id="lead-name" name="name" class="cut-input" placeholder="Александр" autocomplete="name" required>
+              <div class="field-error" id="err-name" hidden></div>
+            </div>
+
+            <div class="field-group">
+              <label for="lead-contact">Telegram (@username) или телефон</label>
+              <input type="text" id="lead-contact" name="contact" class="cut-input" placeholder="@username или +7 (999) 000-00-00" required>
+              <div class="field-error" id="err-contact" hidden></div>
+            </div>
+
+            <div class="field-group">
+              <label for="lead-format">Формат задачи</label>
+              <select id="lead-format" name="format" class="cut-input">
+                <option value="Лендинг под ключ">Лендинг под ключ</option>
+                <option value="Сайт с квизом, калькулятором или корзиной">Сайт с квизом, калькулятором или корзиной</option>
+                <option value="Парсинг и Telegram-боты на Python">Парсинг и Telegram-боты на Python</option>
+                <option value="Другое">Другое</option>
+              </select>
+            </div>
+
+            <div class="form-feedback" id="form-feedback" role="status" aria-live="polite" hidden></div>
+
+            <button type="submit" class="key key--primary" id="lead-submit-btn">Отправить заявку в Telegram</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 6. Mast Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-mast">
+        <a href="#top" class="wordmark">imortal.dev</a>
+        <p class="footer-copy">© 2026 imortal.dev. Сайты и интеграция заявок в Telegram.</p>
+      </div>
+
+      <div class="footer-links">
+        <a href="#work">Работы</a>
+        <a href="#pricing">Стоимость</a>
+        <a href="https://t.me/your_telegram" target="_blank" rel="noopener noreferrer" id="footer-tg-direct">Написать в Telegram</a>
       </div>
     </div>
-  </div>
+  </footer>
 
-  <!-- Draggable Apple-Style Case Breakdown Sheet -->
-  <div class="sheet-overlay" id="case-sheet" role="dialog" aria-modal="true" aria-labelledby="case-sheet-title" hidden>
-    <div class="sheet-backdrop" data-sheet-close="case-sheet"></div>
-    <div class="sheet-surface" data-sheet-surface>
-      <div class="sheet-grabber-zone" data-sheet-handle>
-        <div class="sheet-grabber" aria-hidden="true"></div>
-      </div>
-
-      <button type="button" class="sheet-close-btn" data-sheet-close="case-sheet" aria-label="Закрыть разбор проекта">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M6 6L18 18M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
-        </svg>
-      </button>
-
-      <div class="sheet-body">
-        <div class="case-sheet-niche" id="case-sheet-niche"></div>
-        <h2 class="sheet-title" id="case-sheet-title">Проект</h2>
-        <p class="sheet-subtitle" id="case-sheet-summary"></p>
-
-        <div class="case-sheet-block">
-          <h3>Что реализовано</h3>
-          <ul class="case-sheet-list" id="case-sheet-features"></ul>
-        </div>
-
-        <div class="case-sheet-tags" id="case-sheet-tags"></div>
-
-        <div class="case-sheet-actions">
-          <button type="button" class="btn btn-primary btn-full btn-lg" id="case-sheet-order-btn">Хочу похожий проект</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <script src="./script.js?v=6"></script>
+  <script src="./script.js?v=7"></script>
 </body>
 </html>
